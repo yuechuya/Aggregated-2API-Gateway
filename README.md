@@ -6,7 +6,7 @@
 
 [![Platform](https://img.shields.io/badge/platform-Windows%2010%2B-blue)](#开箱即用)
 [![License](https://img.shields.io/badge/license-MIT-green)](LICENSE)
-[![Python](https://img.shields.io/badge/python-3.10%2B-informational)](https://www.python.org/)
+[![Python](https://img.shields.io/badge/python-3.9%2B-informational)](https://www.python.org/)
 [![Go](https://img.shields.io/badge/go-1.22%2B-informational)](wb2api-gateway)
 
 *OpenAI 兼容 · 账号池调度 · 本地反代 · 云端免费通道聚合 · 模型实测验证 · 单终端看门狗*
@@ -67,7 +67,7 @@ setup.bat
 网关用 `go build ./cmd/server`（见 [wb2api-gateway/README](wb2api-gateway/README.md)）、trae2api 同理；
 Loomy 与汇总台是纯 Python 源码直接跑。
 
-> 环境要求：Windows 10/11、[Python 3.10+](https://www.python.org/downloads/)（勾选 Add to PATH）。
+> 环境要求：Windows 10/11、[Python 3.9+](https://www.python.org/downloads/)（勾选 Add to PATH）。
 > 海外两条通道（nvidia/or）默认走 `127.0.0.1:7890` 代理，纯国内使用可忽略。
 
 ---
