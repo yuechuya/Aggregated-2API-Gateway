@@ -11,6 +11,7 @@ import (
 	"io/fs"
 	"log"
 	"net/http"
+	"net/url"
 	"os"
 	"os/signal"
 	"path/filepath"
@@ -318,7 +319,15 @@ func main() {
 			}
 			m := make(map[string]*server.ForwardTarget, len(cfg.Forward))
 			for name, tgt := range cfg.Forward {
-				m[name] = &server.ForwardTarget{BaseURL: tgt.BaseURL, APIKey: tgt.APIKey, PathPrefix: tgt.PathPrefix}
+				ft := &server.ForwardTarget{Prefix: name, BaseURL: tgt.BaseURL, APIKey: tgt.APIKey, PathPrefix: tgt.PathPrefix}
+				// 按前缀专属代理：只代理该目标的出站请求，不影响其他前缀/系统环境。
+				if tgt.Proxy != "" {
+					u, perr := url.Parse(tgt.Proxy)
+					if perr == nil && u.Scheme != "" && u.Host != "" {
+						ft.Client = &http.Client{Transport: &http.Transport{Proxy: http.ProxyURL(u)}}
+					}
+				}
+				m[name] = ft
 			}
 			return m
 		}(),

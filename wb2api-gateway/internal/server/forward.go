@@ -22,10 +22,14 @@ import (
 	"strings"
 	"sync"
 	"time"
+
+	"github.com/yuechuya/WorkBuddy2API-Gateway/internal/usage"
 )
 
 // ForwardTarget 一个旁路反代服务的描述（config.forward 的值）。
 type ForwardTarget struct {
+	// Prefix 转发表键（trae/loomy/sili/...），用量账本按它记 realm；空 = 旧装配，不记账。
+	Prefix string
 	// BaseURL 服务实例地址，形如 "http://127.0.0.1:7867"（无尾斜杠）。
 	BaseURL string
 	// APIKey 服务的 API key；空 = 不带 Authorization（服务未设 key 时）。
@@ -34,6 +38,7 @@ type ForwardTarget struct {
 	// 变为 "/<path_prefix>/v1/..."。适合用路径段做鉴权的服务；普通 Bearer 服务留空。
 	PathPrefix string
 	// Client 出站 HTTP 客户端；SSE 场景不得设整体 Timeout（流由请求 ctx 生命周期控制）。
+	// 配置了 proxy 的目标在装配期（main.go）持有带代理 Transport 的专属 Client。
 	Client *http.Client
 }
 
@@ -136,21 +141,137 @@ func (h *Handler) forwardChat(w http.ResponseWriter, r *http.Request, body []byt
 	}
 	w.WriteHeader(resp.StatusCode)
 	flusher, _ := w.(http.Flusher)
-	buf := make([]byte, 32*1024)
-	for {
-		n, rerr := resp.Body.Read(buf)
-		if n > 0 {
-			if _, werr := w.Write(buf[:n]); werr != nil {
-				return // 客户端断开：取消 ctx 即断上游
+	started := time.Now()
+	isSSE := strings.Contains(strings.ToLower(resp.Header.Get("Content-Type")), "text/event-stream")
+	var lastUsageChunk []byte // 流式：最后一个含 "usage" 的完整 SSE 行；非流式：整个响应体
+	if isSSE {
+		buf := make([]byte, 32*1024)
+		var lineBuf []byte // 行重组缓冲：usage 帧可能被读块边界切开，按 \n 拼出完整行再解析
+		var lastUsageLine []byte
+		for {
+			n, rerr := resp.Body.Read(buf)
+			if n > 0 {
+				chunk := buf[:n]
+				if _, werr := w.Write(chunk); werr != nil {
+					return // 客户端断开：取消 ctx 即断上游
+				}
+				if flusher != nil {
+					flusher.Flush()
+				}
+				lineBuf = append(lineBuf, chunk...)
+				for {
+					idx := bytes.IndexByte(lineBuf, '\n')
+					if idx < 0 {
+						break
+					}
+					line := lineBuf[:idx]
+					if bytes.Contains(line, []byte(`"usage"`)) {
+						lastUsageLine = append(lastUsageLine[:0], line...)
+					}
+					lineBuf = append(lineBuf[:0], lineBuf[idx+1:]...)
+				}
+				if len(lineBuf) > 128*1024 { // 防御：畸形超长行直接丢弃，不拖内存
+					lineBuf = lineBuf[:0]
+				}
+			}
+			if rerr != nil {
+				break // io.EOF 正常结束；其余错误（上游中断）同样终止透传
+			}
+		}
+		lastUsageChunk = lastUsageLine
+	} else {
+		// 非流式：一次性读完（OpenAI 兼容端点的 JSON 响应），透传给客户端的同时留底解析。
+		body, rerr := io.ReadAll(resp.Body)
+		if len(body) > 0 {
+			if _, werr := w.Write(body); werr != nil {
+				return
 			}
 			if flusher != nil {
 				flusher.Flush()
 			}
+			lastUsageChunk = body
 		}
-		if rerr != nil {
-			return // io.EOF 正常结束；其余错误（上游中断）同样终止透传
+		_ = rerr // 读失败时透传已尽力；记账按已有内容判定
+	}
+
+	// 用量记账：forward 通道与 cn:/global: 同账本（realm=前缀，uid=forward），
+	// 汇总页「Token 用量」因此能覆盖全部调用过的通道。失败（>=400）也计入请求数。
+	h.recordForwardUsage(t, bareModel, resp.StatusCode, started, lastUsageChunk, isSSE)
+}
+
+// recordForwardUsage 把一次 forward 转发请求记入用量账本。
+// ok 口径与主链路一致：状态码 <400 记成功（即使上游没回 usage——旁路服务可能
+// 不带 token 统计，此时只有请求/延迟维度）；>=400 记一次失败。
+func (h *Handler) recordForwardUsage(t *ForwardTarget, bareModel string, status int,
+	started time.Time, chunk []byte, isSSE bool) {
+	if h.cfg.Usage == nil || t == nil {
+		return
+	}
+	latency := time.Since(started)
+	latencyMs := latency.Milliseconds()
+	if latencyMs < 1 {
+		latencyMs = 1
+	}
+	d := usage.Delta{LatencyMs: latencyMs, HasLatency: true}
+	found := extractForwardUsage(chunk, isSSE, &d)
+	if found && d.HasCompletion && d.CompletionTokens > 0 {
+		if tps, ok := tokensPerSecond(d.CompletionTokens, latency, 0); ok {
+			d.TokensPerSecond = tps
+			d.HasTPS = true
 		}
 	}
+	h.cfg.Usage.Add(time.Now(), t.Prefix, "forward", bareModel, d,
+		status < 400)
+}
+
+// extractForwardUsage 从响应内容提取 usage 三元组。
+// 非流式：整个 JSON body；流式（SSE）：逐行找最后一个带 "usage" 的 data 帧。
+func extractForwardUsage(chunk []byte, isSSE bool, d *usage.Delta) bool {
+	if len(chunk) == 0 {
+		return false
+	}
+	type usageObj struct {
+		Usage *struct {
+			PromptTokens     *int64 `json:"prompt_tokens"`
+			CompletionTokens *int64 `json:"completion_tokens"`
+			TotalTokens      *int64 `json:"total_tokens"`
+		} `json:"usage"`
+	}
+	scan := func(payload []byte) bool {
+		var o usageObj
+		if json.Unmarshal(payload, &o) != nil || o.Usage == nil {
+			return false
+		}
+		u := o.Usage
+		if u.PromptTokens != nil {
+			d.PromptTokens, d.HasPromptTokens = *u.PromptTokens, true
+		}
+		if u.CompletionTokens != nil {
+			d.CompletionTokens, d.HasCompletion = *u.CompletionTokens, true
+		}
+		if u.TotalTokens != nil {
+			d.TotalTokens, d.HasTotal = *u.TotalTokens, true
+		}
+		return d.HasPromptTokens || d.HasCompletion || d.HasTotal
+	}
+	if !isSSE {
+		return scan(chunk)
+	}
+	found := false
+	for _, line := range bytes.Split(chunk, []byte("\n")) {
+		line = bytes.TrimSpace(line)
+		if !bytes.HasPrefix(line, []byte("data:")) {
+			continue
+		}
+		payload := bytes.TrimSpace(bytes.TrimPrefix(line, []byte("data:")))
+		if bytes.Equal(payload, []byte("[DONE]")) || !bytes.Contains(payload, []byte(`"usage"`)) {
+			continue
+		}
+		if scan(payload) {
+			found = true
+		}
+	}
+	return found
 }
 
 // forwardModelsCache 每个前缀的模型列表短缓存：/v1/models 每次都打旁路服务会
