@@ -1,0 +1,5 @@
+# bat 脚本按字节存取（GBK 中文 + CRLF，行尾转换会损坏）
+*.bat -text
+*.cmd -text
+*.png binary
+*.jpg binary
