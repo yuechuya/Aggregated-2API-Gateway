@@ -847,6 +847,36 @@ def stats():
     return JSONResponse(out)
 
 
+# ---------- Token 用量：透传网关 /panel/api/usage（统一入口的逐桶用量聚合） ----------
+# 网关侧按 (小时桶, realm, 账号, 模型) 记录请求数/token/积分/缓存命中/延迟，
+# 这里只做鉴权转发 + 60s 缓存，聚合口径全部由网关给出（单一事实来源）。
+# 注意：只有网关原生通道（cn:/global:）记录用量；旁路/云端通道不经过该记录器。
+_usage_cache = {"key": None, "until": 0.0, "data": None}
+
+
+@app.get("/api/usage")
+def api_usage(request: Request):
+    q = {k: v for k, v in request.query_params.items() if k in ("hours", "from", "to")}
+    now = time.time()
+    ck = json.dumps(q, sort_keys=True)
+    if _usage_cache["key"] == ck and now < _usage_cache["until"]:
+        return JSONResponse(_usage_cache["data"])
+    gw = CFG["gateway"]
+    headers = {"Authorization": "Bearer " + gw["api_key"]} if gw.get("api_key") else {}
+    try:
+        r = httpx.get(gw["base"].rstrip("/") + "/panel/api/usage", params=q,
+                      headers=headers, timeout=15)
+        r.raise_for_status()
+        data = r.json()
+    except Exception as e:
+        return JSONResponse({"ok": False, "error": type(e).__name__ + ": " + str(e)[:120]},
+                            status_code=502)
+    _usage_cache["key"] = ck
+    _usage_cache["until"] = now + 60.0
+    _usage_cache["data"] = data
+    return JSONResponse(data)
+
+
 # ---------- 运行日志：读 all2api.py 落盘的合并日志尾部 ----------
 
 LOG_PATH = os.path.join(os.path.dirname(HERE), "logs", "all2api.log")

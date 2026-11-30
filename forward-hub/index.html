@@ -73,6 +73,8 @@ h3.sec { font-size:14px; color:var(--sub); font-weight:600; margin:0 0 12px; }
 .keyrow .kv { font-family:Consolas,monospace; }
 .chips { display:flex; gap:8px; flex-wrap:wrap; margin-top:12px; }
 .chip { background:#f1f5f9; border-radius:6px; padding:3px 10px; font:12px Consolas,monospace; }
+.chip[data-uwin] { cursor:pointer; }
+.chip.on { background:var(--accbg); color:var(--acc); font-weight:600; }
 .note { color:var(--sub); font-size:12px; margin-top:10px; }
 
 /* 日志 */
@@ -175,6 +177,7 @@ td .m-id:hover { background:var(--accbg); color:var(--acc); }
   <nav id="nav">
     <a data-v="status">🛰 服务状态</a>
     <a data-v="stats">📊 数据总览</a>
+    <a data-v="usage">📈 Token 用量</a>
     <a data-v="access">🔌 统一调用</a>
     <a data-v="keys">🔑 Key 配置</a>
     <a data-v="panel">🖥 管理面板</a>
@@ -207,6 +210,27 @@ td .m-id:hover { background:var(--accbg); color:var(--acc); }
     <div class="statrow" id="gw-stats"></div>
     <h3 class="sec">各旁路服务</h3>
     <div class="cardrow" id="svc-stats"></div>
+  </section>
+
+  <section class="view" id="v-usage">
+    <div class="vbar">
+      <span class="vts" id="u-win-label">Token 用量（网关统一入口 · cn:/global: 通道）</span>
+      <div class="chips" id="u-wins" style="margin:0"></div>
+      <button onclick="loadUsage(true)">刷新</button>
+    </div>
+    <div id="u-cards" class="statrow"></div>
+    <h3 class="sec">时序（total tokens / 小时）</h3>
+    <div class="card" style="padding:14px" id="u-series"></div>
+    <h3 class="sec">按模型 <span style="font-weight:400;color:var(--sub);font-size:12px" id="u-model-note"></span></h3>
+    <table><thead><tr>
+      <th>模型</th><th style="width:90px">请求</th><th style="width:90px">错误</th>
+      <th style="width:110px">prompt</th><th style="width:110px">completion</th>
+      <th style="width:110px">total</th><th style="width:90px">积分</th>
+      <th style="width:90px">缓存命中</th><th style="width:150px">占比</th>
+    </tr></thead><tbody id="u-models"><tr><td colspan="9">加载中...</td></tr></tbody></table>
+    <h3 class="sec">按通道</h3>
+    <table><thead><tr><th style="width:120px">通道</th><th style="width:90px">请求</th><th style="width:90px">错误</th><th style="width:130px">total tokens</th><th style="width:100px">积分</th><th style="width:110px">均延迟</th><th style="width:100px">均 TPS</th></tr></thead><tbody id="u-realms"></tbody></table>
+    <div class="note" style="margin-top:10px">口径：只有走统一入口、由网关账号池处理的 <b>cn:/global:</b> 记录用量；trae:/loomy: 旁路与 sili/ali/ms/nvidia/or 云端通道不经过该记录器，其消耗见各自面板。「今天」按本机时区计算。数据每 60 秒缓存一次，点「刷新」立即重拉。</div>
   </section>
 
   <section class="view" id="v-access">
@@ -295,8 +319,8 @@ td .m-id:hover { background:var(--accbg); color:var(--acc); }
 <div id="toast"></div>
 <script>
 let HUB=null, STATUS=null, STATS=null, ACTIVE=null, VIEW='status';
-const TITLES={status:'服务状态',stats:'数据总览',access:'统一调用',keys:'Key 配置',panel:'管理面板',logs:'运行日志',models:'模型汇总'};
-const SUBS={status:'各服务在线状态 · 点击卡片进面板',stats:'账号池 / 积分 / 登录态 · 聚合自各面板接口',access:'所有前缀模型共用这一个入口和这一把 key',keys:'云端免费通道的 key 在这里直接填 · 保存后点「重启网关生效」',panel:'各服务原版面板（iframe 内嵌）',logs:'合并终端落盘输出 · 可按前缀过滤',models:'点按钮才逐模型实测（1 token/个）· 只列出能出字的，没通过的不显示'};
+const TITLES={status:'服务状态',stats:'数据总览',usage:'Token 用量',access:'统一调用',keys:'Key 配置',panel:'管理面板',logs:'运行日志',models:'模型汇总'};
+const SUBS={status:'各服务在线状态 · 点击卡片进面板',stats:'账号池 / 积分 / 登录态 · 聚合自各面板接口',usage:'网关统一入口的 token / 积分消耗 · cn:/global: 通道',access:'所有前缀模型共用这一个入口和这一把 key',keys:'云端免费通道的 key 在这里直接填 · 保存后点「重启网关生效」',panel:'各服务原版面板（iframe 内嵌）',logs:'合并终端落盘输出 · 可按前缀过滤',models:'点按钮才逐模型实测（1 token/个）· 只列出能出字的，没通过的不显示'};
 
 /* ---- 视图切换 ---- */
 document.getElementById('nav').addEventListener('click',e=>{
@@ -334,6 +358,82 @@ function render(){
   if(VIEW==='status') renderStatus();
   if(VIEW==='stats') renderStats();
   if(VIEW==='models'){ loadModels(); }
+  if(VIEW==='usage' && !document.getElementById('u-wins').dataset.init){ loadUsage(); }
+}
+
+/* ---- Token 用量（透传网关 /panel/api/usage，60s 缓存） ---- */
+let UW='24', USAGE=null;
+const U_WINS=[['today','今天'],['24','24 小时'],['168','7 天'],['720','30 天'],['0','全部']];
+function uFmt(n){ n=Number(n)||0; if(n>=1e9) return (n/1e9).toFixed(2)+' G'; if(n>=1e6) return (n/1e6).toFixed(2)+' M'; if(n>=1e3) return (n/1e3).toFixed(1)+' K'; return String(n); }
+async function loadUsage(force){
+  const wins=document.getElementById('u-wins');
+  if(!wins.dataset.init){
+    wins.innerHTML=U_WINS.map(([v,l])=>`<a class="chip${v===UW?' on':''}" data-uwin="${v}">${l}</a>`).join('');
+    wins.dataset.init='1';
+    wins.onclick=e=>{ const a=e.target.closest('a[data-uwin]'); if(!a) return;
+      UW=a.dataset.uwin; wins.querySelectorAll('a').forEach(x=>x.classList.toggle('on',x===a)); loadUsage(); };
+  }
+  const q = UW==='today'
+    ? (()=>{ const d=new Date(); d.setHours(0,0,0,0); return 'from='+Math.floor(d.getTime()/1000); })()
+    : ('hours='+UW);
+  const label=(U_WINS.find(x=>x[0]===UW)||[])[1]||UW;
+  document.getElementById('u-win-label').textContent='Token 用量（'+label+' · 网关统一入口 · cn:/global: 通道）';
+  try{
+    if(force){ /* 强制刷新：绕过服务端 60s 缓存没有入口，直接改窗口参数重拉即可 */ }
+    USAGE=await jget('/api/usage'+(q?'?'+q:''));
+    renderUsage();
+  }catch(e){ document.getElementById('u-cards').innerHTML='<div class="card" style="padding:14px;color:var(--bad)">用量读取失败：'+esc(String(e))+'</div>'; }
+}
+function uCard(l, v, sub){ return '<div class="card" style="flex:1;min-width:130px;padding:12px 14px"><div style="color:var(--sub);font-size:12px">'+l+'</div><div style="font-size:20px;font-weight:700;margin-top:2px">'+v+'</div>'+(sub?'<div style="color:var(--sub);font-size:11.5px;margin-top:2px">'+sub+'</div>':'')+'</div>'; }
+function renderUsage(){
+  if(!USAGE) return;
+  if(USAGE.ok===false){ document.getElementById('u-cards').innerHTML='<div class="card" style="padding:14px;color:var(--bad)">用量读取失败：'+esc(USAGE.error||'')+'</div>'; return; }
+  const t=USAGE.totals||{};
+  document.getElementById('u-cards').innerHTML=
+    uCard('请求数', uFmt(t.requests), t.errors?('错误 '+uFmt(t.errors)):'无错误') +
+    uCard('total tokens', uFmt(t.total_tokens), 'prompt '+uFmt(t.prompt_tokens)+' · completion '+uFmt(t.completion_tokens)) +
+    uCard('积分消耗', (Number(t.credits)||0).toFixed(2), t.credits_per_1m_tokens?('≈'+t.credits_per_1m_tokens.toFixed(2)+' / 1M tokens'):'') +
+    uCard('前缀缓存命中', (Number(t.cache_hit_rate)||0).toFixed(1)+'%', uFmt(t.cache_hit_tokens)+' 命中') +
+    uCard('均延迟', (Number(t.avg_latency_ms)||0).toFixed(0)+' ms', '均 TPS '+(Number(t.avg_tokens_per_second)||0).toFixed(0));
+  renderUSeries(); renderUModels(); renderURealms();
+}
+function renderUSeries(){
+  const box=document.getElementById('u-series');
+  const pts=(USAGE.series||[]).filter(p=>p.scope==='hour');
+  if(!pts.length){ box.innerHTML='<span style="color:var(--sub)">该窗口没有时序数据</span>'; return; }
+  const W=900, H=140, pad=26, mx=Math.max(1,...pts.map(p=>p.total_tokens||0));
+  const bw=Math.max(3, Math.min(18, (W-pad*2)/pts.length-2));
+  let bars='', labels='';
+  pts.forEach((p,i)=>{
+    const h=Math.max(1,(p.total_tokens||0)/mx*(H-40));
+    const x=pad+i*((W-pad*2)/pts.length);
+    bars+='<rect x="'+x.toFixed(1)+'" y="'+(H-24-h).toFixed(1)+'" width="'+bw.toFixed(1)+'" height="'+h.toFixed(1)+'" rx="2" fill="#2563eb" opacity="0.85"><title>'+esc(p.t)+' · '+uFmt(p.total_tokens)+' tok · '+uFmt(p.requests)+' req · '+(Number(p.credits)||0).toFixed(2)+' 积分</title></rect>';
+    if(i%Math.ceil(pts.length/8)===0) labels+='<text x="'+(x+bw/2).toFixed(1)+'" y="'+(H-8)+'" font-size="10" fill="#6b7686" text-anchor="middle">'+esc(p.t.slice(5,13))+'</text>';
+  });
+  box.innerHTML='<svg viewBox="0 0 '+W+' '+H+'" style="width:100%;height:auto;max-width:980px">'+bars+labels+
+    '<text x="'+(W-4)+'" y="14" font-size="10" fill="#6b7686" text-anchor="end">峰值 '+uFmt(mx)+' tok/h</text></svg>';
+}
+function renderUModels(){
+  const rows=(USAGE.by_model||[]).slice().sort((a,b)=>(b.total_tokens||0)-(a.total_tokens||0));
+  const top=rows.slice(0,20), mx=Math.max(1,...top.map(r=>r.total_tokens||0));
+  document.getElementById('u-model-note').textContent='共 '+rows.length+' 个 · 显示 token 前 20';
+  const tb=document.getElementById('u-models');
+  tb.innerHTML=rows.length?rows.slice(0,20).map(r=>{
+    const pct=mx?((r.total_tokens||0)/mx*100):0;
+    return '<tr><td><code>'+esc(r.key)+'</code></td><td>'+uFmt(r.requests)+'</td><td>'+(r.errors?'<span style="color:var(--bad)">'+uFmt(r.errors)+'</span>':'0')+
+      '</td><td>'+uFmt(r.prompt_tokens)+'</td><td>'+uFmt(r.completion_tokens)+'</td><td><b>'+uFmt(r.total_tokens)+'</b></td>'+
+      '<td>'+(Number(r.credits)||0).toFixed(2)+'</td><td>'+(Number(r.cache_hit_rate)||0).toFixed(1)+'%</td>'+
+      '<td><div style="background:#eef4ff;border-radius:4px;height:14px;position:relative"><div style="width:'+pct.toFixed(1)+'%;background:#2563eb;height:14px;border-radius:4px;opacity:.85"></div></div></td></tr>';
+  }).join(''):'<tr><td colspan="9" style="color:var(--sub)">该窗口没有用量记录</td></tr>';
+}
+function renderURealms(){
+  const name={cn:'cn: 网关 CN 域', global:'global: 网关 Global 域'};
+  const rows=USAGE.by_realm||[];
+  document.getElementById('u-realms').innerHTML=rows.length?rows.map(r=>
+    '<tr><td>'+(name[r.key]||esc(r.key))+'</td><td>'+uFmt(r.requests)+'</td><td>'+(r.errors?'<span style="color:var(--bad)">'+uFmt(r.errors)+'</span>':'0')+
+    '</td><td><b>'+uFmt(r.total_tokens)+'</b></td><td>'+(Number(r.credits)||0).toFixed(2)+'</td>'+
+    '<td>'+(Number(r.avg_latency_ms)||0).toFixed(0)+' ms</td><td>'+(Number(r.avg_tokens_per_second)||0).toFixed(0)+'</td></tr>').join('')
+    :'<tr><td colspan="7" style="color:var(--sub)">该窗口没有用量记录</td></tr>';
 }
 
 /* ---- 服务状态 ---- */
