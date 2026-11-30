@@ -1,0 +1,6 @@
+# forward-hub 汇总台
+fastapi>=0.110
+uvicorn[standard]>=0.27
+httpx>=0.27
+# loomy2api-next 旁路
+python-multipart>=0.0.9

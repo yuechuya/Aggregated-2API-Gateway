@@ -1,0 +1,86 @@
+{
+  "listen": 7871,
+  "gateway": {
+    "base": "http://127.0.0.1:7863",
+    "api_key": ""
+  },
+  "services": [
+    {
+      "id": "gateway",
+      "title": "wb2api 网关",
+      "base": "http://127.0.0.1:7863",
+      "panel": "/panel/",
+      "probe": "/healthz",
+      "api_key": "",
+      "prefix": ""
+    },
+    {
+      "id": "trae",
+      "title": "TRAE SOLO",
+      "base": "http://127.0.0.1:7867",
+      "panel": "/admin",
+      "probe": "/v1/models",
+      "api_key": "",
+      "prefix": "trae"
+    },
+    {
+      "id": "loomy",
+      "title": "Loomy 讯飞",
+      "base": "http://127.0.0.1:7870",
+      "panel": "/",
+      "probe": "/healthz",
+      "api_key": "",
+      "prefix": "loomy"
+    },
+    {
+      "id": "sili",
+      "title": "硅基流动",
+      "prefix": "sili",
+      "base": "https://api.siliconflow.cn",
+      "probe": "/v1/models",
+      "console": "https://cloud.siliconflow.cn/account/ak",
+      "api_key": "",
+      "external": true
+    },
+    {
+      "id": "ali",
+      "title": "阿里百炼",
+      "prefix": "ali",
+      "base": "https://dashscope.aliyuncs.com/compatible-mode",
+      "probe": "/v1/models",
+      "console": "https://bailian.console.aliyun.com/?apiKey=1#/api-key",
+      "api_key": "",
+      "external": true
+    },
+    {
+      "id": "ms",
+      "title": "魔搭 ModelScope",
+      "prefix": "ms",
+      "base": "https://api-inference.modelscope.cn",
+      "probe": "/v1/models",
+      "console": "https://www.modelscope.cn/my/myaccesstoken",
+      "api_key": "",
+      "external": true
+    },
+    {
+      "id": "nvidia",
+      "title": "NVIDIA NIM",
+      "prefix": "nvidia",
+      "base": "https://integrate.api.nvidia.com",
+      "probe": "/v1/models",
+      "console": "https://build.nvidia.com/build",
+      "api_key": "",
+      "external": true
+    },
+    {
+      "id": "or",
+      "title": "OpenRouter",
+      "prefix": "or",
+      "base": "https://openrouter.ai/api",
+      "probe": "/v1/models",
+      "console": "https://openrouter.ai/settings/keys",
+      "api_key": "",
+      "external": true
+    }
+  ]
+}

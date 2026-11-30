@@ -1,0 +1,806 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Aggregated 2API Gateway</title>
+<link rel="icon" type="image/jpeg" href="/logo.jpg">
+<style>
+:root { --bg:#f5f6f8; --card:#fff; --line:#e6e9ee; --txt:#1c2330; --sub:#6b7686; --ok:#16a34a; --bad:#dc2626; --acc:#2563eb; --accbg:#eef4ff; }
+* { box-sizing:border-box; margin:0; padding:0; }
+body { font:14px/1.5 "Segoe UI","Microsoft YaHei",sans-serif; background:var(--bg); color:var(--txt); display:flex; height:100vh; overflow:hidden; }
+
+/* ---- 侧边栏 ---- */
+aside { width:215px; flex:none; background:var(--card); border-right:1px solid var(--line); display:flex; flex-direction:column; padding:18px 14px; }
+.brand { display:flex; gap:10px; align-items:center; margin-bottom:6px; }
+.brand img { width:38px; height:38px; border-radius:10px; object-fit:cover; }
+.brand .name { font-weight:700; font-size:14.5px; line-height:1.3; }
+.brand .ver { color:var(--sub); font-size:11.5px; margin-top:2px; }
+nav { margin-top:16px; display:flex; flex-direction:column; gap:4px; }
+nav a { display:flex; align-items:center; gap:9px; padding:8px 12px; border-radius:8px; color:var(--txt); text-decoration:none; font-size:13.5px; cursor:pointer; }
+nav a:hover { background:#f3f5f8; }
+nav a.active { background:var(--accbg); color:var(--acc); font-weight:600; }
+.side-bottom { margin-top:auto; font-size:12px; color:var(--sub); display:flex; align-items:center; }
+.dot { width:9px; height:9px; border-radius:50%; background:#9ca3af; display:inline-block; margin-right:6px; }
+.dot.ok { background:var(--ok); } .dot.bad { background:var(--bad); }
+.dot.warn { background:#e0a33e; }   /* 服务在线但账号未登录：黄色，别让人误判成离线 */
+
+/* ---- 主区 ---- */
+/* 右侧：顶栏固定 + 内容区独立滚动。顶栏若放在 main 里，横向滚动时会跟着跑偏（左侧露白） */
+.right-col { flex:1; min-width:0; display:flex; flex-direction:column; }
+main { flex:1; overflow:auto; min-width:0; }
+.topbar { flex:none; background:var(--card); border-bottom:1px solid var(--line); padding:14px 26px; display:flex; align-items:center; gap:14px; }
+.topbar .crumb { font-size:16.5px; font-weight:700; }
+.topbar .sub { color:var(--sub); font-size:12.5px; }
+.topbar .right { margin-left:auto; display:flex; align-items:center; gap:12px; }
+.topbar .time { color:var(--sub); font-size:12.5px; }
+button.btn { background:var(--acc); color:#fff; border:0; border-radius:8px; padding:7px 18px; font-size:13px; cursor:pointer; }
+button.btn:hover { filter:brightness(1.1); }
+.content { padding:22px 26px; max-width:1180px; }
+/* 管理面板视图解除宽度上限：面板本身设计宽 1280+，受 1180 限制会被压出横向溢出 */
+body.panel-wide .content { max-width:none; padding:10px 12px; }   /* 面板视图同时收窄内边距，多留 28px 给面板 */
+.view { display:none; } .view.active { display:block; }
+h3.sec { font-size:14px; color:var(--sub); font-weight:600; margin:0 0 12px; }
+.cardrow { display:grid; grid-template-columns:repeat(auto-fill,minmax(230px,1fr)); gap:14px; margin-bottom:26px; }
+.card { background:var(--card); border:1px solid var(--line); border-radius:12px; padding:16px 18px; transition:border-color .15s; }
+.card.click { cursor:pointer; } .card.click:hover { border-color:var(--acc); }
+.card .t { font-weight:600; margin-bottom:6px; display:flex; align-items:center; }
+.card .m { color:var(--sub); font-size:12.5px; line-height:1.7; }
+.pill { display:inline-block; padding:1px 8px; border-radius:999px; font-size:11px; background:#eef2f7; color:var(--sub); }
+.cardacts { display:flex; gap:8px; margin-top:11px; flex-wrap:wrap; }
+.cardacts button { background:#f4f6fa; border:1px solid var(--line); color:#2b3340; border-radius:7px; padding:5px 12px; font-size:12px; cursor:pointer; }
+.cardacts button:hover { border-color:var(--acc); color:var(--acc); }
+
+/* 大数字统计（仿网关面板 账号池条） */
+.statrow { display:grid; grid-template-columns:repeat(auto-fit,minmax(120px,1fr)); gap:14px; background:var(--card); border:1px solid var(--line); border-radius:12px; padding:20px 22px; margin-bottom:26px; }
+.stat .n { font-size:26px; font-weight:700; letter-spacing:-.5px; }
+.stat .n small { font-size:15px; font-weight:600; color:var(--sub); }
+.stat .l { color:var(--sub); font-size:12px; margin-top:3px; }
+.stat.ok .n { color:var(--ok); } .stat.warn .n { color:#d97706; } .stat.bad .n { color:var(--bad); }
+
+/* 统一调用（仿 接入信息 卡） */
+.proto { background:var(--card); border:1px solid var(--line); border-radius:12px; padding:18px 22px; margin-bottom:26px; }
+.proto .head { font-weight:600; margin-bottom:4px; }
+.proto .head span { color:var(--sub); font-weight:400; font-size:12.5px; margin-left:8px; }
+.protogrid { display:grid; grid-template-columns:repeat(auto-fit,minmax(280px,1fr)); gap:16px; margin:16px 0 14px; }
+.proto .tagchip { display:inline-block; padding:1px 9px; border-radius:5px; font-size:11.5px; font-weight:600; margin-bottom:7px; }
+.tag-blue { background:var(--accbg); color:var(--acc); } .tag-orange { background:#fff4e5; color:#b45309; } .tag-green { background:#e8f7ee; color:#15803d; }
+.urlrow { display:flex; align-items:center; gap:8px; background:#f6f8fa; border:1px solid var(--line); border-radius:8px; padding:7px 10px; font:12.5px Consolas,monospace; }
+.urlrow code { flex:1; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
+.copybtn { border:1px solid var(--line); background:#fff; border-radius:6px; padding:3px 12px; font-size:12px; cursor:pointer; flex:none; }
+.copybtn:hover { border-color:var(--acc); color:var(--acc); }
+.keyrow { display:flex; align-items:center; gap:10px; border-top:1px solid var(--line); padding-top:14px; font-size:13px; flex-wrap:wrap; }
+.keyrow .kv { font-family:Consolas,monospace; }
+.chips { display:flex; gap:8px; flex-wrap:wrap; margin-top:12px; }
+.chip { background:#f1f5f9; border-radius:6px; padding:3px 10px; font:12px Consolas,monospace; }
+.note { color:var(--sub); font-size:12px; margin-top:10px; }
+
+/* 日志 */
+.logcard { background:var(--card); border:1px solid var(--line); border-radius:12px; padding:16px 18px; }
+.logbar { display:flex; gap:12px; align-items:center; margin-bottom:10px; font-size:13px; flex-wrap:wrap; }
+.logbar select, .logbar button { border:1px solid var(--line); background:#fff; border-radius:6px; padding:4px 12px; font-size:13px; cursor:pointer; }
+.logview { background:#0f172a; color:#cbd5e1; padding:13px 15px; border-radius:10px; font:12px/1.55 Consolas,monospace; height:420px; overflow:auto; white-space:pre-wrap; word-break:break-all; }
+
+/* 模型表 */
+table { width:100%; border-collapse:collapse; background:var(--card); border:1px solid var(--line); border-radius:12px; overflow:hidden; }
+th,td { text-align:left; padding:9px 16px; border-bottom:1px solid var(--line); font-size:13px; }
+th { background:#f9fafb; color:var(--sub); font-weight:600; }
+td.tag { color:var(--acc); font-weight:600; white-space:nowrap; }
+tr:last-child td { border-bottom:0; }
+td .m-id { cursor:pointer; padding:1px 4px; border-radius:4px; }
+td .m-id:hover { background:var(--accbg); color:var(--acc); }
+
+/* ---- 模型汇总：按通道分卡片，标「实测能不能真出字」 ---- */
+.vbar { display:flex; align-items:center; gap:10px; flex-wrap:wrap; margin:0 0 12px; }
+/* 统一调度入口说明条 */
+.uni { display:flex; justify-content:space-between; align-items:center; gap:14px; flex-wrap:wrap;
+  background:linear-gradient(180deg,#f6f9ff,#eef4ff); border:1px solid #d8e3f6; border-radius:10px;
+  padding:10px 14px; margin:0 0 12px; font-size:12.5px; color:#31415a; }
+.uni-l { display:flex; align-items:center; gap:8px; flex-wrap:wrap; }
+.uni-r { display:flex; align-items:center; gap:10px; flex-wrap:wrap; color:var(--sub); }
+.uni b { font-size:13px; color:#1f2d44; }
+.uni code { background:#fff; border:1px solid #dbe4f2; border-radius:6px; padding:2px 7px;
+  font-family:ui-monospace,Consolas,monospace; font-size:12px; color:#1e4fa3; }
+.uni-k { color:#5a6b85; }
+.uni-count { font-weight:600; color:#1f2d44; background:#fff; border:1px solid #dbe4f2;
+  border-radius:999px; padding:2px 10px; }
+.vbar .vts { color:var(--sub); font-size:12.5px; }
+.vbar button { background:var(--card); border:1px solid var(--line); color:#2b3340; border-radius:8px; padding:6px 14px; font-size:12.5px; cursor:pointer; }
+.vbar button:hover { border-color:var(--acc); color:var(--acc); }
+.vbar button:disabled { opacity:.55; cursor:default; }
+.vbar .vhint { color:var(--sub); font-size:12px; }
+.changrid { display:grid; grid-template-columns:repeat(auto-fill,minmax(340px,1fr)); gap:12px; align-items:start; }
+.chan { background:var(--card); border:1px solid var(--line); border-radius:12px; padding:12px 14px; }
+.chan .chd { display:flex; align-items:center; gap:8px; flex-wrap:wrap; }
+.chan .chd b { font-size:13.5px; }
+.chan .pfx { font:600 11.5px ui-monospace,Consolas,monospace; color:var(--acc); background:var(--accbg); border-radius:5px; padding:1px 6px; }
+.chan .cnt { color:var(--sub); font-size:12px; }
+.vb { font-size:11.5px; padding:2px 8px; border-radius:999px; white-space:nowrap; }
+.vb.ok { background:#e8f6ee; color:#1a7f45; }
+.vb.bad { background:#fdecec; color:#b42318; }
+.vb.warn { background:#fff6e5; color:#9a6700; }
+.vb.gray { background:#eef1f5; color:#6b7686; }
+.chan .vwhy { margin-top:8px; font-size:12px; line-height:1.55; color:var(--bad); word-break:break-word; }
+.chan .vwhy em { color:#9a6700; font-style:normal; }
+.chan details { margin-top:9px; }
+.chan summary { cursor:pointer; font-size:12px; color:var(--sub); }
+.chan summary:hover { color:var(--acc); }
+.chan .chm { margin-top:8px; max-height:200px; overflow:auto; line-height:1.9; }
+.chan .chm .m-id { cursor:pointer; font:500 11.5px ui-monospace,Consolas,monospace; background:#f4f6f9; border-radius:4px; padding:1px 5px; }
+.chan .chm .m-id:hover { background:var(--accbg); color:var(--acc); }
+.mrow { margin-top:9px; }
+.mprobe { background:var(--card); border:1px solid var(--line); border-radius:7px; padding:4px 10px; font-size:11.5px; color:#2b3340; cursor:pointer; }
+.mprobe:hover { border-color:var(--acc); color:var(--acc); }
+.mprobe:disabled { opacity:.6; cursor:default; }
+.chan .chm .m-id.ok { background:#e8f6ee; color:#1a7f45; }
+.chan .chm .m-id.bad { background:#fdecec; color:#b42318; text-decoration:line-through; }
+.chan .cnone { margin-top:8px; font-size:12px; color:var(--sub); }
+.chan .cfail { margin-top:8px; font-size:12px; color:var(--sub); line-height:1.6; }
+.chan .cfail em { color:#9a6700; font-style:normal; }
+/* 验证进度条 */
+.vprog { display:flex; align-items:center; gap:10px; margin:0 0 12px; font-size:12.5px; color:var(--sub); }
+.vprog-b { flex:1; max-width:420px; height:8px; background:#e9edf3; border-radius:999px; overflow:hidden; }
+.vprog-b i { display:block; height:100%; background:var(--acc); border-radius:999px; transition:width .4s; }
+
+/* iframe 面板 */
+/* iframe 面板：不锁死尺寸。外层可上下左右滚；iframe 宽度保证面板三列布局完整渲染，
+   高度由 JS 按面板内容真实高度撑开（见 fitFrame），面板内部不再冒小滚动条 */
+#frame-wrap { background:var(--card); border:1px solid var(--line); border-radius:12px; overflow:visible; box-sizing:border-box; width:auto; min-width:100%; }
+#frame-wrap.wide { width:fit-content; }   /* 同源面板：跟随 iframe 实际宽度，超出部分交给外层横向滚动 */
+#frame-wrap iframe { width:100%; height:calc(100vh - 150px); border:0; display:block; border-radius:11px; }
+#frame-empty { padding:80px; text-align:center; color:var(--sub); }
+/* 面板工具条：当前面板标题 + 服务切换 + 独立窗口 */
+.panelbar { display:flex; align-items:center; gap:10px; flex-wrap:wrap; margin:0 0 10px; }
+.panelbar .ptitle { font-weight:700; font-size:14.5px; }
+.panelbar .pinfo { color:var(--sub); font-size:12px; font-family:ui-monospace,Consolas,monospace; }
+.panelbar .pgrow { flex:1; }
+.panelbar button { background:var(--card); border:1px solid var(--line); color:#2b3340; border-radius:8px; padding:6px 14px; font-size:12.5px; cursor:pointer; }
+.panelbar button:hover { border-color:var(--acc); color:var(--acc); }
+.panelbar button.pri { background:var(--acc); border-color:var(--acc); color:#fff; }
+.panelbar button.pri:hover { color:#fff; filter:brightness(1.08); }
+.panelbar select { background:var(--card); border:1px solid var(--line); border-radius:8px; padding:6px 10px; font-size:12.5px; color:#2b3340; }
+#toast { position:fixed; left:50%; bottom:36px; transform:translateX(-50%); background:#1c2330; color:#fff; padding:8px 18px; border-radius:8px; font-size:13px; opacity:0; transition:opacity .25s; pointer-events:none; z-index:9; }
+#toast.show { opacity:.95; }
+</style>
+</head>
+<body>
+<aside>
+  <div class="brand">
+    <img src="/logo.jpg" alt="logo">
+    <div>
+      <div class="name">Aggregated<br>2API Gateway</div>
+      <div class="ver">网关 :7863 · 单一入口</div>
+    </div>
+  </div>
+  <nav id="nav">
+    <a data-v="status">🛰 服务状态</a>
+    <a data-v="stats">📊 数据总览</a>
+    <a data-v="access">🔌 统一调用</a>
+    <a data-v="keys">🔑 Key 配置</a>
+    <a data-v="panel">🖥 管理面板</a>
+    <a data-v="logs">📜 运行日志</a>
+    <a data-v="models">🧩 模型汇总</a>
+  </nav>
+  <div class="side-bottom"><span class="dot" id="side-dot"></span><span id="side-txt">检测中...</span></div>
+</aside>
+<div class="right-col">
+  <div class="topbar">
+    <div class="crumb" id="crumb">服务状态</div>
+    <div class="sub" id="crumb-sub"></div>
+    <div class="right">
+      <span class="time" id="time"></span>
+      <button class="btn" onclick="refreshAll()">刷新</button>
+    </div>
+  </div>
+  <main>
+  <div class="content">
+
+  <section class="view" id="v-status">
+    <h3 class="sec">服务卡片（点击进入对应管理面板）</h3>
+    <div class="cardrow" id="cards"></div>
+    <h3 class="sec">云端免费通道（点卡片进控制台拿 key · 去「Key 配置」页直接填写）</h3>
+    <div class="cardrow" id="cards-ext"></div>
+  </section>
+
+  <section class="view" id="v-stats">
+    <h3 class="sec">wb2api 网关 · 账号池</h3>
+    <div class="statrow" id="gw-stats"></div>
+    <h3 class="sec">各旁路服务</h3>
+    <div class="cardrow" id="svc-stats"></div>
+  </section>
+
+  <section class="view" id="v-access">
+    <div class="proto">
+      <div class="head">接入信息 <span>三种协议 · 共用同一账号池与鉴权 · 任选其一</span></div>
+      <div class="protogrid" id="protos"></div>
+      <div class="keyrow">
+        <b>API Key</b>
+        <span class="kv" id="key-mask"></span>
+        <button class="copybtn" onclick="copyKey()">复制</button>
+        <span class="note" style="margin:0">与面板同一把钥匙：客户端请在 Authorization: Bearer 里带上</span>
+      </div>
+      <div class="chips" id="prefix-chips"></div>
+      <div class="note">模型名写「前缀:模型名」即可路由，如 trae:Doubao-Seed-2.1-Turbo、sili:deepseek-ai/DeepSeek-V4、ali:qwen-plus；cn:/global: 为网关原生模型。sili/ali/ms/nvidia/or 是免费平台直连通道（nvidia/or 走小猫 7890）：注册后在「Key 配置」页粘贴保存、点一下「重启网关生效」即可（详见《免费平台接入指南.md》）。具体哪个模型能用，以「模型汇总」页列出的为准。</div>
+    </div>
+    <div class="proto">
+      <div class="head">调用示例 <span>curl · stream</span></div>
+      <div class="urlrow" style="margin-bottom:10px"><pre id="call-snippet" style="flex:1;white-space:pre-wrap;margin:0;font:inherit"></pre><button class="copybtn" onclick="copySnippet()">复制</button></div>
+    </div>
+  </section>
+
+  <section class="view" id="v-keys">
+    <h3 class="sec">云端免费通道 · Key 配置 <span style="font-weight:400;color:var(--sub);font-size:12px">（写入网关 config.json 的 forward 段）</span></h3>
+    <div class="note" style="margin-bottom:12px">左边点通道卡片进控制台拿 key，粘到右边输入框点「保存」；保存后点「重启网关生效」（约 3~5 秒，期间请求会短暂失败，看门狗会自动拉起）。key 只存在本机 <code id="keys-path">config.json</code>，每次保存前自动留 .bak 备份。</div>
+    <div style="display:flex;gap:12px;align-items:center;margin-bottom:14px">
+      <button class="btn" onclick="restartGateway()" id="btn-restart">⟳ 重启网关生效</button>
+      <span id="keys-hint" class="note" style="margin:0"></span>
+    </div>
+    <table><thead><tr>
+      <th style="width:170px">通道</th><th style="width:88px">前缀</th>
+      <th style="width:170px">当前状态</th><th>API Key</th><th style="width:110px">操作</th>
+    </tr></thead><tbody id="keys-tb"><tr><td colspan="5">加载中...</td></tr></tbody></table>
+  </section>
+
+  <section class="view" id="v-panel">
+    <div class="panelbar" id="panelbar" style="display:none">
+      <span class="ptitle" id="p-title">—</span>
+      <span class="pinfo" id="p-info"></span>
+      <span class="pgrow"></span>
+      <select id="p-switch" onchange="openPanel(this.value)" title="切换服务面板"></select>
+      <button onclick="openActiveInWindow()" title="打开这个项目自己的原生控制台（原端口原地址）">↗ 打开原项目窗口</button>
+      <button onclick="openPanel(ACTIVE)">刷新面板</button>
+    </div>
+    <div id="frame-wrap"><div id="frame-empty">← 在「服务状态」点服务卡片打开对应管理面板</div></div>
+  </section>
+
+  <section class="view" id="v-logs">
+    <div class="logcard">
+      <div class="logbar">
+        <select id="log-tag">
+          <option value="">全部</option>
+          <option value="[gw]">gw 网关</option>
+          <option value="[trae]">trae</option>
+          <option value="[loomy]">loomy</option>
+          <option value="[hub]">hub</option>
+        </select>
+        <label><input type="checkbox" id="log-auto"> 自动刷新(60s)</label>
+        <button onclick="refreshLogs()">刷新</button>
+        <span id="log-info" style="color:var(--sub);font-size:12px"></span>
+      </div>
+      <pre id="logs" class="logview">日志加载中...</pre>
+    </div>
+  </section>
+
+  <section class="view" id="v-models">
+    <div class="uni">
+      <div class="uni-l"><b>统一调度入口</b>
+        <code id="uni-base">POST http://127.0.0.1:7863/v1/chat/completions</code>
+        <span class="uni-k">Authorization: Bearer &lt;网关 key&gt;</span>
+      </div>
+      <div class="uni-r"><span>下面出现的每个名字都已用统一调度实测能出字；model 一律写 <code>前缀:模型名</code></span>
+        <span id="uni-count" class="uni-count"></span></div>
+    </div>
+    <div class="vbar">
+      <span class="vts" id="v-ts">正在读取验证结果…</span>
+      <button id="v-btn" onclick="startVerifyAll()">⚡ 重新验证全部模型</button>
+      <span class="vhint">点击「重新验证全部模型」才会验证（每个模型只发 1 个 token）；没通过的不列出</span>
+    </div>
+    <div id="v-prog"></div>
+    <div id="chans" class="changrid"></div>
+  </section>
+
+  </div>
+  </main>
+</div>
+<div id="toast"></div>
+<script>
+let HUB=null, STATUS=null, STATS=null, ACTIVE=null, VIEW='status';
+const TITLES={status:'服务状态',stats:'数据总览',access:'统一调用',keys:'Key 配置',panel:'管理面板',logs:'运行日志',models:'模型汇总'};
+const SUBS={status:'各服务在线状态 · 点击卡片进面板',stats:'账号池 / 积分 / 登录态 · 聚合自各面板接口',access:'所有前缀模型共用这一个入口和这一把 key',keys:'云端免费通道的 key 在这里直接填 · 保存后点「重启网关生效」',panel:'各服务原版面板（iframe 内嵌）',logs:'合并终端落盘输出 · 可按前缀过滤',models:'点按钮才逐模型实测（1 token/个）· 只列出能出字的，没通过的不显示'};
+
+/* ---- 视图切换 ---- */
+document.getElementById('nav').addEventListener('click',e=>{
+  const a=e.target.closest('a[data-v]'); if(!a) return;
+  switchView(a.dataset.v);
+});
+function switchView(v){
+  VIEW=v;
+  document.body.classList.toggle('panel-wide', v==='panel');
+  document.querySelectorAll('nav a').forEach(a=>a.classList.toggle('active',a.dataset.v===v));
+  document.querySelectorAll('.view').forEach(s=>s.classList.toggle('active',s.id==='v-'+v));
+  document.getElementById('crumb').textContent=TITLES[v];
+  document.getElementById('crumb-sub').textContent=SUBS[v]||'';
+  refreshAll();
+}
+
+/* ---- 数据拉取 ---- */
+async function jget(u){ return (await fetch(u)).json(); }
+async function refreshAll(){
+  try{
+    if(!HUB) HUB=await jget('/hub.json');
+    if(['status','models','access'].includes(VIEW)||!STATUS) STATUS=await jget('/api/status');
+    if(['status','stats'].includes(VIEW)||!STATS) STATS=await jget('/api/stats');
+    render();
+    if(VIEW==='logs') refreshLogs();
+    if(VIEW==='access') renderAccess();
+    if(VIEW==='keys') await loadKeys();
+  }catch(e){ document.getElementById('time').textContent='刷新失败'; }
+}
+function render(){
+  document.getElementById('time').textContent='更新于 '+new Date(STATUS.ts*1000).toLocaleTimeString();
+  const gw=STATUS.gateway;
+  const d=document.getElementById('side-dot'), t=document.getElementById('side-txt');
+  d.className='dot '+(gw&&gw.ok?'ok':'bad'); t.textContent=gw&&gw.ok?'服务正常':'网关离线';
+  if(VIEW==='status') renderStatus();
+  if(VIEW==='stats') renderStats();
+  if(VIEW==='models'){ loadModels(); }
+}
+
+/* ---- 服务状态 ---- */
+function renderStatus(){
+  const box=document.getElementById('cards'); box.innerHTML='';
+  const extBox=document.getElementById('cards-ext'); extBox.innerHTML='';
+  const gwOk=STATUS.gateway&&STATUS.gateway.ok, gwN=STATUS.gateway?STATUS.gateway.models.length:0;
+  const byId={}; for(const s of STATUS.services) byId[s.id]=s;
+  // 模型数统一取网关聚合结果（/v1/models 已合并所有前缀），比各服务自报更接近"实际可调多少"
+  const cntByPrefix={};
+  for(const mid of (STATUS.gateway&&STATUS.gateway.models)||[]){
+    const p=mid.indexOf(':')>=0?mid.split(':')[0]:'';
+    cntByPrefix[p]=(cntByPrefix[p]||0)+1;
+  }
+  for(const cfg of HUB.services){
+    if(cfg.external){ renderExt(extBox,cfg,byId[cfg.id]); continue; }
+    const id=cfg.id, isGw=id==='gateway';
+    const s=byId[id];
+    const ok=isGw?gwOk:(s?s.ok:false);
+    const models=isGw?gwN:(cntByPrefix[cfg.prefix]||(s?s.models.length:0));
+    // 已验证可调的模型数（来自启动时的全量验证）；模型汇总页只认这个数
+    const vch=(MV&&MV.channels&&MV.channels[cfg.prefix])||null;
+    const vN=isGw?(MV?MV.ok:null):(vch?(vch.models||[]).length:null);
+    const modelTxt=(vN==null)?(models+' 个模型'):(vN+' 个已验证可调');
+    const err=isGw?(gwOk?'':(STATUS.gateway&&STATUS.gateway.error||'无响应')):(s?(s.error||''):'无响应');
+    // 登录态：在线但池里没账号时标黄（"待登录"），避免看着像服务坏了
+    const lg=(s&&s.login)?s.login:null;
+    const needLogin=ok&&lg&&lg.state==='need_login';
+    const dotCls=!ok?'bad':(needLogin?'warn':'ok');
+    const stateTxt=!ok?('离线 · '+err)
+      :(needLogin?('在线 · '+(lg.detail||'待登录')+' · '+modelTxt+'待解锁')
+      :('在线 · '+modelTxt+(lg&&lg.state==='ready'?' · '+lg.detail:'')));
+    const card=document.createElement('div'); card.className='card click';
+    card.innerHTML=`<div class="t"><span class="dot ${dotCls}"></span>${cfg.title}${isGw?' <span class="pill">统一入口</span>':''}</div>
+      <div class="m">${stateTxt}</div>
+      <div class="cardacts"><button data-act="inline">查看面板</button><button data-act="window" title="打开该项目自己的原生控制台">原项目窗口 ↗</button></div>`;
+    card.onclick=()=>openPanel(id);
+    card.querySelectorAll('.cardacts button').forEach(b=>{
+      b.onclick=(ev)=>{
+        ev.stopPropagation();
+        if(b.dataset.act==='window') window.open(panelURL(id),'_blank','noopener');
+        else openPanel(id);
+      };
+    });
+    box.appendChild(card);
+  }
+}
+/* 云端免费通道卡片：未填 key 灰点提示，点击打开控制台页 */
+function renderExt(box,cfg,s){
+  const card=document.createElement('div'); card.className='card click';
+  let st,dot;
+  if(!s) { dot='bad'; st='无响应'; }
+  else if(s.no_key){ dot=''; st='待填 key → 点卡片进控制台拿 key，回「Key 配置」页粘贴保存'; }
+  else if(s.ok){
+    const vch=(MV&&MV.channels&&MV.channels[cfg.prefix])||null;
+    const vN=vch?(vch.models||[]).length:null;
+    dot='ok';
+    st='已接通 · '+(vN==null?((s.models_n||0)+' 个候选'):(vN+' 个已验证可调'));
+  }
+  else { dot='bad'; st='不通 · '+(s.error||'未知'); }
+  card.innerHTML=`<div class="t"><span class="dot ${dot}"></span>${cfg.title} <span class="chip" style="margin-left:6px">${cfg.prefix}:</span></div>
+    <div class="m">${st}</div>`;
+  card.onclick=()=>window.open(cfg.console,'_blank');
+  box.appendChild(card);
+}
+/* 网关面板自带 X-Frame-Options: DENY，直接内嵌会被浏览器拒绝；
+   走 hub 的同源代理 /panel/*（服务端已剥掉限制头），其余服务照旧直连。
+   同源后还能顺手把网关面板的 api_key 登录框自动填好，点开即用。 */
+/* 同源代理表：网关 /panel、trae /admin 都由 hub 反代到本地端口，
+   同源后前端可直接量 iframe 内容尺寸，实现自适应高度（跨域面板改用 postMessage 上报） */
+const PANEL_PROXY={gateway:'/panel/', trae:'/admin'};
+/* 登录遮罩是面板 JS 异步渲染的，load 时刻可能还没有：轮询 12 秒，
+   一检测到 keyVeil 处于打开态就填 key 并点「进入」（用元素判定，别靠文本匹配） */
+function gwAutoLogin(fr){
+  let tries=0;
+  const tick=()=>{
+    tries++;
+    try{
+      const d=fr.contentDocument;
+      const key=(HUB&&HUB.gateway)?HUB.gateway.api_key:'';
+      if(d&&key){
+        const veil=d.getElementById('keyVeil');
+        const inp=d.getElementById('keyInput');
+        const btn=d.getElementById('btnKey');
+        if(veil&&inp&&veil.classList.contains('on')){
+          if(!inp.value){
+            inp.value=key;
+            inp.dispatchEvent(new Event('input',{bubbles:true}));
+          }
+          if(btn&&inp.value){ btn.click(); return; }
+        }
+      }
+    }catch(e){}
+    if(tries<30) setTimeout(tick,400);
+  };
+  tick();
+}
+/* 内容区可用宽度（减去 .content 左右内边距与 6px 余量） */
+function availWidth(){
+  const host = document.querySelector('.content');
+  if(!host) return 1200;
+  const cs = getComputedStyle(host);
+  return Math.max(0, host.clientWidth
+    - (parseFloat(cs.paddingLeft)||0) - (parseFloat(cs.paddingRight)||0) - 6);
+}
+/* 跨域面板（loomy 等）无法直接量尺寸：由对方页面 postMessage 上报内容宽高，
+   这里收到后按上报值撑开 iframe，效果与同源一致（详见注入到面板里的 hub-frame-report 脚本） */
+let FRAME_TARGET=null;
+window.addEventListener('message',(e)=>{
+  const d=e.data;
+  if(!d||typeof d!=='object'||!d.__hub_frame_height) return;
+  const fr=FRAME_TARGET;
+  if(!fr||!fr.isConnected) return;
+  try{ if(e.source!==fr.contentWindow) return; }catch(err){ return; }
+  const h=Math.min(Math.max(d.__hub_frame_height+4,400),12000);
+  if(Math.abs((parseFloat(fr.style.height)||0)-h)>16) fr.style.height=h+'px';
+  if(d.__hub_frame_width){
+    const w=Math.min(Math.max(d.__hub_frame_width+4,800),4000);
+    if(Math.abs((parseFloat(fr.style.width)||0)-w)>16) fr.style.width=w+'px';
+  }
+});
+
+/* 面板高度自适应：量 iframe 内 body 的 scrollHeight，把 iframe 撑到内容真实高度。
+   这样面板内部不出现小滚动条，滚动交给外层（上下滚内容，窗口窄时左右滚看完整面板）。 */
+function fitFrame(fr){
+  try{
+    const d=fr.contentDocument; if(!d) return;
+    const b=d.body, de=d.documentElement;
+    let h = b ? b.scrollHeight : (de ? de.scrollHeight : 0);
+    if(!h || h < 200) return;
+    h = Math.min(h + 4, 12000);
+    if(Math.abs((parseFloat(fr.style.height)||0) - h) > 30) fr.style.height = h + 'px';
+    // 宽度：面板设计最小 1280（侧栏 208 + 内容 980 + 内边距）；窗口更宽就铺满，更窄则外层横向滚
+    const avail = availWidth();
+    // 每个面板的宽度基准不同：网关三列布局需要 1392，否则第三列会被自身样式裁掉；
+    // 其他面板（trae 等）按可用宽铺满即可（0 = 不设下限，用可用宽）
+    const PANEL_MINW={gateway:1392, trae:0};
+    let need = PANEL_MINW[ACTIVE] || 0;
+    const innerW = Math.max(b?b.scrollWidth:0, de?de.scrollWidth:0);
+    if(innerW > need + 40) need = Math.min(innerW, 4000);   // 面板内容本身更宽时按内容
+    const target = Math.max(need, avail);
+    if(Math.abs((parseFloat(fr.style.width)||0) - target) > 20) fr.style.width = target + 'px';
+  }catch(e){}
+}
+function watchFrame(fr){
+  // 面板内部切页签 / 异步渲染都会改 DOM，跟着重新量高度（250ms 节流防抖）
+  const attach=()=>{
+    try{
+      const d=fr.contentDocument; if(!d||!d.body) return false;
+      fitFrame(fr);
+      new MutationObserver(()=>{ clearTimeout(fr._fitT); fr._fitT=setTimeout(()=>fitFrame(fr),250); })
+        .observe(d.body,{childList:true,subtree:true,attributes:true});
+      return true;
+    }catch(e){ return false; }
+  };
+  if(!attach()) setTimeout(attach,600);
+  [1200,3000,6000].forEach(t=>setTimeout(()=>fitFrame(fr),t));
+}
+/* 各服务「原项目窗口」地址：直连各自原生端口上那个项目自己的控制台，不走 hub 代理
+   （hub 的 /admin、/panel 只是同源反代，界面仍是原项目那份，但地址栏是 7871） */
+function panelURL(id){
+  const s=HUB.services.find(x=>x.id===id); if(!s) return '';
+  if(s.external) return s.console || s.base;          // 云平台：它自己的控制台
+  let path = s.panel || '/';
+  // trae / 网关的原生面板不带 key 会弹「需要密钥」，这里直接拼上（两边都支持 ?key= 自动记进 localStorage）
+  if((id==='trae'||id==='gateway') && s.api_key){
+    path += (path.indexOf('?') >= 0 ? '&' : '?') + 'key=' + encodeURIComponent(s.api_key);
+  }
+  return s.base + path;
+}
+function fillPanelSwitch(cur){
+  const sel=document.getElementById('p-switch'); if(!sel) return;
+  if(!sel.dataset.filled){
+    sel.innerHTML=HUB.services.map(s=>`<option value="${s.id}">${s.title}</option>`).join('');
+    sel.dataset.filled='1';
+  }
+  sel.value=cur;
+}
+function openActiveInWindow(){
+  const u=panelURL(ACTIVE||'');
+  if(u) window.open(u,'_blank','noopener');
+}
+function openPanel(id){
+  const s=HUB.services.find(x=>x.id===id); if(!s) return;
+  ACTIVE=id;
+  const src=PANEL_PROXY[id]||(s.base+s.panel);
+  const same=!!PANEL_PROXY[id];
+  // 工具条：显示当前面板 + 服务切换 + 独立窗口入口
+  document.getElementById('panelbar').style.display='';
+  document.getElementById('p-title').textContent=s.title;
+  document.getElementById('p-info').textContent=src.replace(location.origin,'');
+  fillPanelSwitch(id);
+  const wrap=document.getElementById('frame-wrap');
+  wrap.className='wide';
+  wrap.innerHTML = `<iframe src="${src}" referrerpolicy="no-referrer"></iframe>`;
+  const fr=document.querySelector('#frame-wrap iframe');
+  if(fr){
+    FRAME_TARGET=fr;
+    if(!same){
+      // 跨域：先按可用宽铺开，高度等对方上报（未上报前给一屏高，内部照常可滚）
+      fr.style.width=availWidth()+'px';
+      const mh=document.querySelector('main').clientHeight;
+      fr.style.height=Math.max(480, mh-20)+'px';
+    }
+    fr.addEventListener('load',()=>{
+      if(same){ fitFrame(fr); watchFrame(fr); gwAutoLogin(fr); }
+    });
+    window.addEventListener('resize',()=>{
+      if(same) fitFrame(fr); else fr.style.width=availWidth()+'px';
+    });
+  }
+  switchView('panel');
+}
+
+/* ---- Key 配置：直接填云端免费通道的 key，写回网关 config.json ---- */
+async function loadKeys(){
+  try{
+    const d=await jget('/api/keys');
+    renderKeys(d);
+  }catch(e){ document.getElementById('keys-tb').innerHTML='<tr><td colspan="5">读取失败</td></tr>'; }
+}
+function renderKeys(d){
+  const tb=document.getElementById('keys-tb'); tb.innerHTML='';
+  if(document.getElementById('keys-path')) document.getElementById('keys-path').textContent=d.config_path||'config.json';
+  if(!d||!d.ok||!d.rows.length){ tb.innerHTML='<tr><td colspan="5">没有可配置的通道</td></tr>'; return; }
+  for(const r of d.rows){
+    const tr=document.createElement('tr');
+    const st=r.has_key
+      ? '<span class="dot ok"></span> 已配置 · 尾 '+r.tail
+      : '<span class="dot"></span> 未配置';
+    tr.innerHTML=
+      `<td><b>${r.title}</b><div class="note" style="margin:2px 0 0">${r.proxy?'走小猫 7890':'直连'}</div></td>`+
+      `<td><span class="chip" style="font-family:ui-monospace,monospace">${r.prefix}:</span></td>`+
+      `<td>${st}</td>`+
+      `<td><input id="k-${r.prefix}" type="text" autocomplete="off" spellcheck="false"
+            placeholder="粘贴 ${r.prefix} 的 API Key（留空不改）"
+            style="width:100%;padding:7px 10px;border:1px solid var(--line);border-radius:8px;font:inherit;background:var(--card);color:var(--txt)"></td>`+
+      `<td><button class="btn" onclick="saveKey('${r.prefix}')">保存</button>`+
+      (r.console?` <a href="${r.console}" target="_blank" rel="noopener" style="font-size:12px;color:var(--acc)">控制台</a>`:'')+
+      `</td>`;
+    tb.appendChild(tr);
+  }
+}
+async function saveKey(prefix){
+  const inp=document.getElementById('k-'+prefix);
+  const v=(inp.value||'').trim();
+  if(!v){ toast('先粘贴 key 再保存'); inp.focus(); return; }
+  try{
+    const r=await (await fetch('/api/keys',{method:'POST',headers:{'Content-Type':'application/json'},
+                                   body:JSON.stringify({prefix,api_key:v})})).json();
+    if(r.ok){
+      inp.value='';
+      document.getElementById('keys-hint').textContent='已写入 config.json — 点「重启网关生效」让新 key 立即可用';
+      toast('已保存：'+prefix);
+      await loadKeys(); await loadKeysStats();
+    } else toast('保存失败：'+(r.error||'未知'));
+  }catch(e){ toast('保存失败：网络错误'); }
+}
+async function restartGateway(){
+  const b=document.getElementById('btn-restart'), hint=document.getElementById('keys-hint');
+  b.disabled=true; b.textContent='重启中...'; hint.textContent='正在重启网关，通常 3~5 秒 ...';
+  try{
+    const r=await (await fetch('/api/keys/restart',{method:'POST'})).json();
+    hint.textContent=r.ok?('网关已恢复（'+(r.mode==='self-spawn'?'自拉起':'看门狗拉起')+'，'+r.took_ms+' ms）'):(r.error||'重启失败');
+    toast(r.ok?'网关已重启，新 key 生效':'重启失败，看终端 [gw] 日志');
+    setTimeout(()=>refreshAll(),1200);
+  }catch(e){ hint.textContent='重启请求失败'; }
+  finally{ b.disabled=false; b.textContent='⟳ 重启网关生效'; }
+}
+/* 保存后顺手让服务状态页的卡片点色刷新 */
+async function loadKeysStats(){ try{ STATUS=await jget('/api/status'); STATS=await jget('/api/stats'); render(); }catch(e){} }
+
+/* ---- 数据总览 ---- */
+function big(n,l,cls){ return `<div class="stat ${cls||''}"><div class="n">${n}</div><div class="l">${l}</div></div>`; }
+function renderStats(){
+  if(!STATS) return;
+  const gw=STATS.rows.find(r=>r.id==='gateway');
+  const gwBox=document.getElementById('gw-stats');
+  if(gw&&gw.ok){
+    const p=gw.pool, c=gw.credits||{};
+    gwBox.innerHTML=
+      big(p.total,'账号总数')+big(p.healthy,'可用','ok')+big(p.cooling,'冷却中','warn')+
+      big(p.disabled,'已禁用','bad')+
+      `<div class="stat"><div class="n">${fmt(c.remain)} <small>/ ${fmt(c.total)}</small></div><div class="l">积分剩余 / 总额</div></div>`;
+    const rm=gw.realm||{};
+    const parts=Object.keys(rm).filter(k=>rm[k]).map(k=>`<div class="stat"><div class="n">${fmt(rm[k].healthy??0)} <small>/ ${fmt(rm[k].total??0)}</small></div><div class="l">${k} 域可用</div></div>`).join('');
+    if(parts) gwBox.innerHTML+=parts;
+  } else {
+    gwBox.innerHTML=`<div class="stat bad"><div class="n">离线</div><div class="l">wb2api 网关 · ${gw?gw.error||'':''}</div></div>`;
+  }
+  const box=document.getElementById('svc-stats'); box.innerHTML='';
+  for(const r of STATS.rows){
+    if(r.id==='gateway') continue;
+    const card=document.createElement('div'); card.className='card';
+    let body;
+    if(!r.ok) body='<div class="m">无数据 · '+(r.error||'服务离线')+'</div>';
+    else if(r.id==='trae') body=big(fmt(r.accounts),'账号数')+big(fmt(r.credits?.remain),'积分余量','ok')+big(fmt(r.credits?.used),'已用','warn');
+    else if(r.id==='loomy') body=big(fmt(r.accounts),'账号数')+big(fmt(r.usable),'可用','ok');
+    else body='';
+    card.innerHTML=`<div class="t"><span class="dot ${r.ok?'ok':'bad'}"></span>${r.title}</div><div style="display:flex;gap:22px;flex-wrap:wrap">${body}</div>`;
+    box.appendChild(card);
+  }
+}
+
+/* ---- 统一调用 ---- */
+let renderAccessDone=false;
+function renderAccess(){
+  if(renderAccessDone||!HUB) return;
+  renderAccessDone=true;
+  const base=HUB.gateway.base, key=HUB.gateway.api_key||'';
+  const protos=[
+    {t:'Chat',c:'tag-blue',p:'/v1/chat/completions',d:'OpenAI 兼容协议 · DSH / ZCode / Cherry Studio / 各语言 SDK 直连'},
+    {t:'Messages',c:'tag-orange',p:'/v1/messages',d:'Anthropic 协议 · Claude Code 直连（含 /count_tokens）'},
+    {t:'Responses',c:'tag-green',p:'/v1/responses',d:'OpenAI Responses 协议 · Codex CLI 直连'},
+  ];
+  document.getElementById('protos').innerHTML=protos.map((x,i)=>
+    `<div><span class="tagchip ${x.c}">${x.t}</span><div class="note" style="margin:0 0 6px">${x.d}</div>
+     <div class="urlrow"><code id="pu${i}">${base}${x.p}</code><button class="copybtn" onclick="copyText(document.getElementById('pu${i}').textContent)">复制</button></div></div>`).join('');
+  document.getElementById('key-mask').textContent=maskKey(key);
+  const prefixes=['cn:','global:','trae:','loomy:','sili:','ali:','ms:','nvidia:','or:'];
+  document.getElementById('prefix-chips').innerHTML=prefixes.map(p=>`<span class="chip">${p}</span>`).join('');
+  document.getElementById('call-snippet').textContent=
+`curl ${base}/v1/chat/completions \\
+  -H "Authorization: Bearer ${key}" \\
+  -H "Content-Type: application/json" \\
+  -d '{"model":"trae:Doubao-Seed-2.1-Turbo","messages":[{"role":"user","content":"你好"}],"stream":true}'`;
+}
+function maskKey(k){ return k? k.slice(0,9)+'••••••••••••'+k.slice(-4) : '(未配置)'; }
+function copyKey(){ copyText(HUB.gateway.api_key||''); }
+
+/* ---- 模型汇总 ----
+   数据来自 /api/models：只含「逐个真发 1 token 请求」验证通过的模型。
+   没通过的、没验证的，一律不列出 —— 页面上看到的名字就是能直接调的名字。
+   验证不自动跑：只有点「重新验证全部模型」按钮才会发请求，不点就只显示上次落盘的结果。 */
+let MV=null, MV_TIMER=null;
+const PREFIX_TITLE={cn:'wb2api CN 域', global:'wb2api Global 域'};
+const PREFIX_ORDER=['cn','global','trae','loomy','sili','ali','ms','nvidia','or'];
+function esc(s){ return String(s==null?'':s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c])); }
+
+function prefixTitle(p){
+  if(PREFIX_TITLE[p]) return PREFIX_TITLE[p];
+  const s=(HUB&&HUB.services||[]).find(x=>x.prefix===p);
+  return s? s.title : p;
+}
+async function loadModels(){
+  try{ MV=await jget('/api/models'); }catch(e){ MV=null; }
+  renderModels();
+  if(MV && MV.running){
+    if(!MV_TIMER) MV_TIMER=setTimeout(()=>{ MV_TIMER=null; loadModels(); }, 2500);
+  } else if(MV_TIMER){ clearTimeout(MV_TIMER); MV_TIMER=null; }
+}
+async function startVerifyAll(){
+  const btn=document.getElementById('v-btn');
+  if(btn){ btn.disabled=true; btn.textContent='验证已启动，后台跑…'; }
+  try{ await fetch('/api/models/verify',{method:'POST'}); }catch(e){}
+  setTimeout(()=>{ if(btn){ btn.disabled=false; btn.textContent='⚡ 重新验证全部模型'; } loadModels(); }, 800);
+}
+async function startVerifyPrefix(p, btn){
+  const old=btn.textContent; btn.disabled=true; btn.textContent='验证中…';
+  try{ await fetch('/api/models/verify?prefix='+encodeURIComponent(p),{method:'POST'}); }catch(e){}
+  setTimeout(()=>{ btn.disabled=false; btn.textContent=old; loadModels(); }, 1200);
+}
+
+function renderModels(){
+  const box=document.getElementById('chans'); if(!box) return;
+  const tsEl=document.getElementById('v-ts'), prog=document.getElementById('v-prog');
+  if(MV && MV.running){
+    const p=MV.total?Math.round(MV.done*100/MV.total):0;
+    if(prog) prog.innerHTML='<div class="vprog"><div class="vprog-b"><i style="width:'+p+'%"></i></div>'
+      +'<span>'+esc(MV.phase||'验证中')+' · '+MV.done+'/'+MV.total+'（'+p+'%）— 验证完成前先显示上一次的结果</span></div>';
+  } else if(prog) prog.innerHTML='';
+  if(!MV){ box.innerHTML='<div class="card" style="padding:16px;color:var(--sub)">正在读取验证结果…</div>'; return; }
+  // 首次验证还没跑完时，先用「本次实时进度」兜底，页面不会空着
+  let chans=MV.channels||{};
+  const live=MV.live||{};
+  if(!Object.keys(chans).length && Object.keys(live).length) chans=live;
+  const liveOk=Object.values(chans).reduce((a,c)=>a+((c.models||[]).length),0);
+  if(tsEl){
+    tsEl.textContent = MV.ts
+      ? '上次验证：'+new Date(MV.ts*1000).toLocaleString()+' · 可用 '+MV.ok+' / 目录 '+MV.catalog+' 个模型'
+      : (MV.running?'首次验证进行中…（已完成 '+MV.done+'/'+MV.total+'）':'还没有验证结果');
+  }
+  const keys=Object.keys(chans).sort((a,b)=>{
+    const ia=PREFIX_ORDER.indexOf(a), ib=PREFIX_ORDER.indexOf(b);
+    return (ia<0?99:ia)-(ib<0?99:ib) || a.localeCompare(b);
+  });
+  box.innerHTML='';
+  if(!keys.length){
+    box.innerHTML='<div class="card" style="padding:16px;color:var(--sub)">'
+      +(MV.running?'验证进行中，完成后这里会列出可用模型…':'暂无验证结果：点上面「重新验证全部模型」，或检查网关是否在线')+'</div>';
+  }
+  for(const p of keys){
+    const ch=chans[p]||{};
+    const good=ch.models||[], bad=ch.failed||[], skipped=ch.skipped||0;
+    const card=document.createElement('div'); card.className='chan';
+    const dot=good.length?'ok':'bad';
+    const badge=good.length
+      ? '<span class="vb ok">已验证可用 '+good.length+'</span>'
+      : '<span class="vb bad">0 个可用</span>';
+    let html='<div class="chd"><span class="dot '+dot+'"></span><b>'+esc(prefixTitle(p))+'</b>'
+      +'<span class="pfx">'+esc(p||'默认')+':</span>'
+      +'<span class="cnt">'+(ch.total||0)+' 个候选</span>'+badge+'</div>';
+    if(ch.hint) html+='<div class="vwhy">'+esc(ch.hint)+'</div>';
+    if(good.length){
+      html+='<details open><summary>可用 '+good.length+' 个（点名字复制完整模型名）</summary><div class="chm">'
+        +good.map(m=>'<span class="m-id" title="点击复制">'+esc(m)+'</span> ').join('')+'</div></details>';
+    } else {
+      html+='<div class="cnone">这条通道本次没有验证通过的模型。</div>';
+    }
+    if(bad.length){
+      html+='<details class="cfail"><summary>未通过 '+bad.length+' 个（不列出到可用清单）</summary><div>'
+        +bad.slice(0,15).map(b=>'<div>'+esc(b.model)+' — <em>'+esc((b.err||'').slice(0,140))+'</em></div>').join('')
+        +(bad.length>15?'<div>…还有 '+(bad.length-15)+' 个</div>':'')+'</div></details>';
+    }
+    if(skipped) html+='<div class="cnone">另有 '+skipped+' 个因限流/账号池冷却没验到（恢复后点「重测这条通道」，不算不可用）。</div>';
+    html+='<div class="mrow"><button class="mprobe" data-p="'+esc(p)+'">重测这条通道</button></div>';
+    card.innerHTML=html;
+    card.querySelectorAll('.m-id').forEach(el=>el.onclick=()=>copyText(el.textContent));
+    card.querySelectorAll('.mprobe').forEach(b=>b.onclick=()=>startVerifyPrefix(b.dataset.p,b));
+    box.appendChild(card);
+  }
+  const uniEl=document.getElementById('uni-count');
+  if(uniEl) uniEl.textContent='可用 '+(MV.ok||liveOk)+' 个模型 · '+keys.filter(p=>((chans[p]||{}).models||[]).length).length+' 条通道';
+  const ub=document.getElementById('uni-base');
+  if(ub && HUB&&HUB.gateway) ub.textContent='POST '+HUB.gateway.base+'/v1/chat/completions';
+}
+
+/* ---- 运行日志 ---- */
+async function refreshLogs(){
+  try{
+    const d=await jget('/api/logs?lines=200');
+    const el=document.getElementById('logs');
+    const tag=document.getElementById('log-tag').value;
+    let ls=d.ok? d.lines : ['(无日志: '+(d.reason||'未知')+')'];
+    if(tag) ls=ls.filter(l=>l.includes(tag));
+    const stick=el.scrollTop+el.clientHeight>=el.scrollHeight-30;
+    el.textContent=ls.join('\n')||'(空)';
+    document.getElementById('log-info').textContent=d.ok?('大小 '+(d.size>=1048576?(d.size/1048576).toFixed(1)+' MB':Math.round(d.size/1024)+' KB')):'';
+    if(stick) el.scrollTop=el.scrollHeight;
+  }catch(e){ document.getElementById('log-info').textContent='获取失败'; }
+}
+document.getElementById('log-tag').onchange=refreshLogs;
+setInterval(()=>{ if(document.getElementById('log-auto').checked && VIEW==='logs' && document.visibilityState==='visible') refreshLogs(); },60000);
+/* 轻量化：全局数据每日自动刷新一次；平时靠切换页签时的即时刷新 + 右上角手动「刷新」 */
+setInterval(()=>{ if(document.visibilityState==='visible') refreshAll(); },24*60*60*1000);
+
+/* ---- 通用 ---- */
+function human(sec){ if(sec==null) return ''; const h=Math.floor(sec/3600),m=Math.floor(sec%3600/60); return h?(h+'h'+(m?m+'m':'')):(m?m+'m':sec+'s'); }
+function fmt(n){ return (n||0).toLocaleString('en-US'); }
+let toastTimer=null;
+function toast(msg){
+  let t=document.getElementById('toast');
+  t.textContent=msg; t.classList.add('show');
+  clearTimeout(toastTimer); toastTimer=setTimeout(()=>t.classList.remove('show'),1500);
+}
+function copyText(s){
+  (navigator.clipboard?navigator.clipboard.writeText(s):Promise.reject()).then(
+    ()=>toast('已复制'),
+    ()=>{ const i=document.createElement('textarea'); i.value=s; document.body.appendChild(i); i.select();
+          document.execCommand('copy'); i.remove(); toast('已复制'); });
+}
+function copySnippet(){ copyText(document.getElementById('call-snippet').textContent); }
+
+/* ---- 启动 ---- */
+switchView('status');
+/* 启动只读取上次落盘的验证结果兜底首屏，不自动验证；想验证请点「重新验证全部模型」 */
+setTimeout(()=>{ loadModels(); }, 1200);
+</script>
+</body>
+</html>

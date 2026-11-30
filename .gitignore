@@ -1,0 +1,36 @@
+# ---- 运行时生成：含真实互信 key，禁止入库 ----
+forward-venv/
+logs/
+__pycache__/
+*.pyc
+.DS_Store
+
+# 网关：配置 / 账号登录态 / 运行数据 / 二进制
+wb2api-gateway/config.json
+wb2api-gateway/config.json.bak*
+wb2api-gateway/auths/
+wb2api-gateway/data/
+wb2api-gateway/logs/
+wb2api-gateway/*.exe
+wb2api-gateway/*.exe.bak
+wb2api-gateway/*.exe.new
+
+# trae2api：配置 / 账号登录态 / 运行数据 / 二进制 / key
+trae2api-src/config.json
+trae2api-src/trae.key
+trae2api-src/auths/
+trae2api-src/data/
+trae2api-src/logs/
+trae2api-src/*.exe
+trae2api-src/*.exe.bak
+
+# loomy2api：配置（含账号与面板密码）/ 运行数据
+upstream-src/loomy2api-next/config.json
+upstream-src/loomy2api-next/config.json.bak*
+upstream-src/loomy2api-next/logs/
+upstream-src/loomy2api-next/__pycache__/
+
+# 汇总台：运行时配置与验证缓存（含 key）
+forward-hub/hub.json
+forward-hub/verified.json
+forward-hub/__pycache__/
