@@ -18,12 +18,15 @@ ROOT = os.path.dirname(HERE)
 GW_EXAMPLE = os.path.join(ROOT, "wb2api-gateway", "config.example.json")
 GW_CONFIG = os.path.join(ROOT, "wb2api-gateway", "config.json")
 TRAE_KEY_FILE = os.path.join(ROOT, "trae2api-src", "trae.key")
+TRAE_EXAMPLE = os.path.join(ROOT, "trae2api-src", "config.example.json")
+TRAE_CONFIG = os.path.join(ROOT, "trae2api-src", "config.json")
 LOOMY_EXAMPLE = os.path.join(ROOT, "upstream-src", "loomy2api-next", "config.example.json")
 LOOMY_CONFIG = os.path.join(ROOT, "upstream-src", "loomy2api-next", "config.json")
 HUB_EXAMPLE = os.path.join(ROOT, "forward-hub", "hub.example.json")
 HUB_CONFIG = os.path.join(ROOT, "forward-hub", "hub.json")
 
 LOOMY_PORT = 7870
+TRAE_PORT = 7867
 
 
 def _sk() -> str:
@@ -79,7 +82,17 @@ def main():
         gw = _load(GW_CONFIG)
         print("[provision] wb2api-gateway/config.json  exists (untouched)  api_key=%s" % _mask(gw.get("api_key") or ""))
 
-    # 4) loomy config.json（example 默认端口 4556 -> 聚合环境统一 7870）
+    # 4) trae2api config.json：不生成的话 trae2api 会用内置默认端口 7864，
+    #    与网关 forward / hub / all2api 约定的 7867 对不上，trae 通道会整体 502
+    if not os.path.exists(TRAE_CONFIG):
+        tr = _load(TRAE_EXAMPLE)
+        tr["listen"] = ":%d" % TRAE_PORT
+        _save(TRAE_CONFIG, tr)
+        print("[provision] trae2api-src/config.json  created  listen=:%d" % TRAE_PORT)
+    else:
+        print("[provision] trae2api-src/config.json  exists (untouched)")
+
+    # 5) loomy config.json（example 默认端口 4556 -> 聚合环境统一 7870）
     if not os.path.exists(LOOMY_CONFIG):
         lo = _load(LOOMY_EXAMPLE)
         lo.setdefault("listen", {})["host"] = "127.0.0.1"
@@ -98,7 +111,7 @@ def main():
         loomy_key = lo["api_keys"][0] if lo.get("api_keys") else loomy_key
         print("[provision] loomy2api-next/config.json  exists (kept)  api_keys=%d 条" % len(lo.get("api_keys") or []))
 
-    # 5) hub.json：把三个互信 key 同步进汇总台配置
+    # 6) hub.json：把三个互信 key 同步进汇总台配置
     if not os.path.exists(HUB_CONFIG):
         hub = _load(HUB_EXAMPLE)
         hub.setdefault("gateway", {})["api_key"] = gw.get("api_key") or ""
