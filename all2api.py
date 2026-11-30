@@ -207,11 +207,20 @@ def spawn(svc):
     env = os.environ.copy()
     env["PYTHONIOENCODING"] = "utf-8"
     env.update(svc["env"])
-    p = subprocess.Popen(
-        svc["cmd"], cwd=svc["cwd"], env=env,
-        stdout=subprocess.PIPE, stderr=subprocess.STDOUT,
-        stdin=subprocess.DEVNULL,
-    )
+    try:
+        p = subprocess.Popen(
+            svc["cmd"], cwd=svc["cwd"], env=env,
+            stdout=subprocess.PIPE, stderr=subprocess.STDOUT,
+            stdin=subprocess.DEVNULL,
+        )
+    except FileNotFoundError:
+        log("%s 启动失败：找不到 %s" % (tag_of(svc), svc["cmd"][0]))
+        log("%s   源码方式运行请下载本仓库 Release 的 win64.zip（带 exe），或按 README 自行编译；"
+            "其余服务照常启动。" % tag_of(svc))
+        return
+    except OSError as e:
+        log("%s 启动失败：%s" % (tag_of(svc), e))
+        return
     if JOB_HANDLE:
         import ctypes
         try:
