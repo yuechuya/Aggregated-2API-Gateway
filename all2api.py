@@ -10,7 +10,7 @@ all2api —— 全套服务并到同一个终端窗口里跑，输出带 [tag] �
 对外使用方式不变且唯一：
   API 入口 = http://127.0.0.1:7863（key 用网关自己的 api_key）
   模型前缀 = cn:/global: 原生 + trae:/loomy: 旁路
-           + sili:/ali:/ms:/nvidia:/or:/oc: 云端免费通道（forward 转发）
+           + sili:/ali:/ms:/ncc:/nvidia:/or: 等 19 家云端免费通道（forward 转发）
   （doubao 通道已移除：豆包反代必须常开 chromium 才能用，且上游频繁人机验证/超时，按需求下线）
 
 特性：
@@ -39,38 +39,22 @@ READY_WAIT = 60  # 全部服务端口就绪的等待上限（秒）
 
 C = "\033[0m"  # reset
 
-def _trae_key() -> str:
-    """trae2api 的入站 API key：读 trae2api-src/trae.key（setup/provision 首启生成），
-    没有就现场生成一个并落盘——保证重启不变、网关 forward 与 trae 互信，且不进 git。"""
-    kf = os.path.join(ROOT, "trae2api-src", "trae.key")
+
+def _read_trae_key() -> str:
+    """trae2api 的入站 key：优先 trae2api-src/trae.key（provision 生成），
+    其次环境变量 TW2A_API_KEY。都没有就不设，trae2api 会退化为不鉴权（仅本机可用）。"""
     try:
-        if os.path.exists(kf):
-            k = open(kf, encoding="utf-8").read().strip()
-            if k:
-                return k
-        import secrets
-        k = "sk-" + secrets.token_urlsafe(24)
-        with open(kf, "w", encoding="utf-8") as f:
-            f.write(k)
-        return k
+        p = os.path.join(ROOT, "trae2api-src", "trae.key")
+        with open(p, encoding="utf-8") as f:
+            k = f.read().strip()
+        if k:
+            return k
     except Exception:
-        return "sk-local-trae"
+        pass
+    return (os.environ.get("TW2A_API_KEY") or "").strip()
 
 
-def _preflight():
-    """启动前友好提示：二进制缺失时直接说明去哪拿，而不是让看门狗白跑 3 次。"""
-    missing = []
-    gw_exe = os.path.join(ROOT, "wb2api-gateway", "Aggregated 2API Gateway.exe")
-    trae_exe = os.path.join(ROOT, "trae2api-src", "trae2api.exe")
-    if not os.path.exists(gw_exe):
-        missing.append("wb2api-gateway\\Aggregated 2API Gateway.exe  (download from this repo's Releases, or build: go build ./cmd/server)")
-    if not os.path.exists(trae_exe):
-        missing.append("trae2api-src\\trae2api.exe  (download from this repo's Releases, or build trae2api source)")
-    for m in missing:
-        print("[preflight] missing binary: " + m, flush=True)
-        _file_write("[preflight] missing binary: " + m)
-    return not missing
-
+TRAE_KEY = _read_trae_key()
 
 SERVICES = [
     {
@@ -84,7 +68,7 @@ SERVICES = [
         "tag": "trae", "color": "\033[36m", "port": 7867,
         "cmd": [os.path.join(ROOT, "trae2api-src", "trae2api.exe")],
         "cwd": os.path.join(ROOT, "trae2api-src"),
-        "env": {"TW2A_API_KEY": _trae_key()},
+        "env": ({"TW2A_API_KEY": TRAE_KEY} if TRAE_KEY else {}),
     },
     {
         "tag": "loomy", "color": "\033[35m", "port": 7870,
@@ -199,10 +183,11 @@ def port_in_use(port):
 #      网关只对 config.forward 里 proxy="auto" 的前缀使用它（当前是 nvidia / or）。
 PROXY_PORTS = [7897, 7890, 7891, 10808, 1080, 20171]
 
-# 候选可执行文件：先看项目内，再看常见安装位置；找不到就用环境变量 ALL2API_CLASH_EXE 指定绝对路径
+# 候选可执行文件：先看项目内，再看常见安装位置
 CLASH_CANDIDATES = [
     os.path.join(ROOT, "clash", "Clash for Windows.exe"),
     os.path.join(ROOT, "Clash Verge.exe"),
+    r"D:\Clash.for.Windows-0.20.16.4-ikuuu\Clash.for.Windows-0.20.16-ikuuu\Clash for Windows.exe",
     os.path.expandvars(r"%LOCALAPPDATA%\Programs\clash-verge\Clash Verge.exe"),
     os.path.expandvars(r"%LOCALAPPDATA%\Programs\Clash Verge\Clash Verge.exe"),
     os.path.expandvars(r"%LOCALAPPDATA%\Programs\clash-verge-rev\Clash Verge.exe"),
@@ -240,12 +225,12 @@ def ensure_proxy():
     """
     port = find_proxy_port()
     if port:
-        log("[proxy] 本机代理已在线：127.0.0.1:%d（仅 nvidia:/or: 使用）" % port)
+        log("[proxy] 本机代理已在线：127.0.0.1:%d（仅国外通道 nvidia:/or:/oc: 使用）" % port)
         return "http://127.0.0.1:%d" % port
 
     exe = find_clash_exe()
     if not exe:
-        log("[proxy] 未检测到代理端口，也没找到 Clash 客户端 -> nvidia:/or: 走直连（其它通道不受影响）")
+        log("[proxy] 未检测到代理端口，也没找到 Clash 客户端 -> 国外通道走直连（国内三家不受影响）")
         return ""
 
     log("[proxy] 正在启动代理客户端：%s" % exe)
@@ -256,17 +241,29 @@ def ensure_proxy():
             kwargs["creationflags"] = 0x00000008
         subprocess.Popen([exe], **kwargs)
     except OSError as e:
-        log("[proxy] 启动失败：%s -> nvidia:/or: 走直连" % e)
-        return ""
+        # WinError 740 = 目标程序清单要求管理员权限，Popen 起不来，改走 ShellExecute 提权（弹一次 UAC）
+        if os.name == "nt" and getattr(e, "winerror", None) == 740:
+            try:
+                import ctypes
+                rc = ctypes.windll.shell32.ShellExecuteW(None, "runas", exe, None, os.path.dirname(exe), 1)
+                if rc <= 32:
+                    raise OSError("ShellExecuteW rc=%d" % rc)
+                log("[proxy] 该客户端要求管理员权限，已弹出 UAC —— 请点「是」，代理就绪后国外通道自动可用")
+            except Exception as e2:
+                log("[proxy] 提权启动失败：%s -> 国外通道走直连" % e2)
+                return ""
+        else:
+            log("[proxy] 启动失败：%s -> 国外通道走直连" % e)
+            return ""
 
     deadline = time.time() + 20
     while time.time() < deadline:
         port = find_proxy_port()
         if port:
-            log("[proxy] 代理已就绪：127.0.0.1:%d（仅 nvidia:/or: 使用）" % port)
+            log("[proxy] 代理已就绪：127.0.0.1:%d（仅国外通道 nvidia:/or:/oc: 使用）" % port)
             return "http://127.0.0.1:%d" % port
         time.sleep(1)
-    log("[proxy] 等了 20 秒端口仍未就绪 -> nvidia:/or: 走直连")
+    log("[proxy] 等了 20 秒端口仍未就绪 -> 国外通道走直连")
     return ""
 
 
@@ -285,20 +282,11 @@ def spawn(svc):
     env = os.environ.copy()
     env["PYTHONIOENCODING"] = "utf-8"
     env.update(svc["env"])
-    try:
-        p = subprocess.Popen(
-            svc["cmd"], cwd=svc["cwd"], env=env,
-            stdout=subprocess.PIPE, stderr=subprocess.STDOUT,
-            stdin=subprocess.DEVNULL,
-        )
-    except FileNotFoundError:
-        log("%s 启动失败：找不到 %s" % (tag_of(svc), svc["cmd"][0]))
-        log("%s   源码方式运行请下载本仓库 Release 的 win64.zip（带 exe），或按 README 自行编译；"
-            "其余服务照常启动。" % tag_of(svc))
-        return
-    except OSError as e:
-        log("%s 启动失败：%s" % (tag_of(svc), e))
-        return
+    p = subprocess.Popen(
+        svc["cmd"], cwd=svc["cwd"], env=env,
+        stdout=subprocess.PIPE, stderr=subprocess.STDOUT,
+        stdin=subprocess.DEVNULL,
+    )
     if JOB_HANDLE:
         import ctypes
         try:
@@ -409,8 +397,6 @@ def main():
         sys.stdout.reconfigure(encoding="utf-8", errors="replace")
     except AttributeError:
         pass
-
-    _preflight()
 
     log("=" * 62)
     log("  Aggregated 2API Gateway - all services (one terminal)")

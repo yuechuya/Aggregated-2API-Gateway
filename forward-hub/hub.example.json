@@ -12,7 +12,8 @@
       "panel": "/panel/",
       "probe": "/healthz",
       "api_key": "",
-      "prefix": ""
+      "prefix": "",
+      "group": "core"
     },
     {
       "id": "trae",
@@ -21,16 +22,18 @@
       "panel": "/admin",
       "probe": "/v1/models",
       "api_key": "",
-      "prefix": "trae"
+      "prefix": "trae",
+      "group": "local"
     },
     {
       "id": "loomy",
       "title": "Loomy 讯飞",
       "base": "http://127.0.0.1:7870",
-      "panel": "/",
+      "panel": "/?k=052922",
       "probe": "/healthz",
       "api_key": "",
-      "prefix": "loomy"
+      "prefix": "loomy",
+      "group": "local"
     },
     {
       "id": "sili",
@@ -40,7 +43,10 @@
       "probe": "/v1/models",
       "console": "https://cloud.siliconflow.cn/account/ak",
       "api_key": "",
-      "external": true
+      "external": true,
+      "group": "cn",
+      "tier": "once",
+      "quota": "一次性 ¥14 赠送，用完即止"
     },
     {
       "id": "ali",
@@ -50,7 +56,10 @@
       "probe": "/v1/models",
       "console": "https://bailian.console.aliyun.com/?apiKey=1#/api-key",
       "api_key": "",
-      "external": true
+      "external": true,
+      "group": "cn",
+      "tier": "once",
+      "quota": "每模型 100 万 tokens，90 天内有效，不刷新"
     },
     {
       "id": "ms",
@@ -60,7 +69,28 @@
       "probe": "/v1/models",
       "console": "https://www.modelscope.cn/my/myaccesstoken",
       "api_key": "",
-      "external": true
+      "external": true,
+      "group": "cn",
+      "tier": "daily",
+      "quota": "唯一要签到：每天 00:05 自动领 200 魔粒（绑阿里云 +50），24h 内用完",
+      "signin": true,
+      "signin_hint": "每天 00:05 自动领 200 魔粒，也可去「免费额度」页手动点一下"
+    },
+    {
+      "id": "ncc",
+      "title": "NCC 国家网络空间安全云社区",
+      "prefix": "ncc",
+      "group": "cn",
+      "tier": "daily",
+      "signin": true,
+      "base": "https://ai.nccsec.cn",
+      "probe": "/v1/models",
+      "console": "https://nccsec.cn/user-center/llm-center",
+      "quota": "每天登录领 50 积分（当日清零、不累计），约合千万 tokens",
+      "probe_model": "ncc:cyber-model-1",
+      "api_key": "",
+      "external": true,
+      "signin_hint": "⚠ 每天要重新登录 nccsec.cn 才会发 50 积分，不是自动到账，也不累计"
     },
     {
       "id": "nvidia",
@@ -70,7 +100,10 @@
       "probe": "/v1/models",
       "console": "https://build.nvidia.com/build",
       "api_key": "",
-      "external": true
+      "external": true,
+      "group": "intl",
+      "tier": "daily",
+      "quota": "40 次/分限速，无每日上限"
     },
     {
       "id": "or",
@@ -80,17 +113,197 @@
       "probe": "/v1/models",
       "console": "https://openrouter.ai/settings/keys",
       "api_key": "",
-      "external": true
+      "external": true,
+      "group": "intl",
+      "tier": "daily",
+      "quota": "每天 50 次，UTC 0 点重置；只认 :free 模型"
     },
     {
-      "id": "oc",
-      "title": "OpenCode Zen",
-      "prefix": "oc",
-      "base": "https://opencode.ai/zen/v1",
-      "probe": "/models",
-      "console": "https://opencode.ai/auth",
+      "id": "cerebras",
+      "title": "Cerebras",
+      "prefix": "cerebras",
+      "group": "intl",
+      "base": "https://api.cerebras.ai",
+      "probe": "/v1/models",
+      "console": "https://cloud.cerebras.ai/",
+      "quota": "约 100 万 tokens/天，30 次/分",
+      "probe_model": "cerebras:llama3.3-70b",
       "api_key": "",
-      "external": true
+      "external": true,
+      "tier": "daily"
+    },
+    {
+      "id": "gemini",
+      "title": "Google AI Studio",
+      "prefix": "gemini",
+      "group": "intl",
+      "base": "https://generativelanguage.googleapis.com",
+      "api_path": "/v1beta/openai",
+      "probe": "/v1beta/openai/models",
+      "console": "https://aistudio.google.com/apikey",
+      "quota": "Gemini Flash 每天数百次，太平洋 0 点重置",
+      "probe_model": "gemini:gemini-2.5-flash",
+      "api_key": "",
+      "external": true,
+      "tier": "daily"
+    },
+    {
+      "id": "cf",
+      "title": "Cloudflare Workers AI",
+      "prefix": "cf",
+      "group": "intl",
+      "base": "https://api.cloudflare.com/client/v4/accounts/ACCOUNT_ID/ai",
+      "probe": "/v1/models",
+      "console": "https://dash.cloudflare.com/?to=/:account/ai/workers-ai",
+      "quota": "10000 neurons/天，UTC 0 点重置",
+      "probe_model": "cf:@cf/meta/llama-3.3-70b-instruct-fp8-fast",
+      "api_key": "",
+      "external": true,
+      "tier": "daily"
+    },
+    {
+      "id": "scnet",
+      "title": "超算互联网",
+      "prefix": "scnet",
+      "group": "cn",
+      "base": "https://api.scnet.cn/api/llm",
+      "probe": "/v1/models",
+      "console": "https://www.scnet.cn/ui/llm/",
+      "quota": "新用户 1000 万 tokens，30 天内有效，不刷新",
+      "probe_model": "scnet:DeepSeek-R1-Distill-Qwen-7B",
+      "api_key": "",
+      "external": true,
+      "tier": "once"
+    },
+    {
+      "id": "zhipu",
+      "title": "智谱 GLM",
+      "prefix": "zhipu",
+      "group": "cn",
+      "base": "https://open.bigmodel.cn",
+      "probe": "/api/paas/v4/models",
+      "console": "https://open.bigmodel.cn/usercenter/apikeys",
+      "quota": "GLM-4-Flash / 4.7-Flash 永久免费，不扣额度",
+      "probe_model": "zhipu:glm-4-flash",
+      "no_models_list": true,
+      "api_key": "",
+      "external": true,
+      "tier": "always"
+    },
+    {
+      "id": "qianfan",
+      "title": "百度千帆",
+      "prefix": "qianfan",
+      "group": "cn",
+      "base": "https://qianfan.baidubce.com",
+      "probe": "/v2/models",
+      "console": "https://console.bce.baidu.com/qianfan/ais/console/apiKey",
+      "quota": "ERNIE-Speed / Lite 长期免费，QPS 50",
+      "probe_model": "qianfan:ernie-speed-8k",
+      "no_models_list": true,
+      "api_key": "",
+      "external": true,
+      "tier": "always"
+    },
+    {
+      "id": "volc",
+      "title": "火山方舟",
+      "prefix": "volc",
+      "group": "cn",
+      "base": "https://ark.cn-beijing.volces.com",
+      "probe": "/api/v3/models",
+      "console": "https://console.volcengine.com/ark/region:ark+cn-beijing/apiKey",
+      "quota": "每模型 50 万 + 每天 200 万，0 点重置",
+      "probe_model": "volc:doubao-lite-32k",
+      "no_models_list": true,
+      "api_key": "",
+      "external": true,
+      "tier": "daily"
+    },
+    {
+      "id": "hunyuan",
+      "title": "腾讯混元",
+      "prefix": "hunyuan",
+      "group": "cn",
+      "base": "https://api.hunyuan.cloud.tencent.com",
+      "probe": "/v1/models",
+      "console": "https://console.cloud.tencent.com/hunyuan/api-key",
+      "quota": "hunyuan-lite 永久免费",
+      "probe_model": "hunyuan:hunyuan-lite",
+      "api_key": "",
+      "external": true,
+      "tier": "always"
+    },
+    {
+      "id": "xh",
+      "title": "讯飞星火",
+      "prefix": "xh",
+      "group": "cn",
+      "base": "https://spark-api-open.xf-yun.com",
+      "probe": "/v1/models",
+      "console": "https://console.xfyun.cn/services/bmx1",
+      "quota": "Spark Lite 永久免费，QPS 2",
+      "probe_model": "xh:lite",
+      "no_models_list": true,
+      "api_key": "",
+      "external": true,
+      "tier": "always"
+    },
+    {
+      "id": "moonshot",
+      "title": "月之暗面 Kimi",
+      "prefix": "moonshot",
+      "group": "cn",
+      "base": "https://api.moonshot.cn",
+      "probe": "/v1/models",
+      "console": "https://platform.moonshot.cn/console/api-keys",
+      "quota": "一次性 ¥15 代金券，用完即止",
+      "probe_model": "moonshot:moonshot-v1-8k",
+      "api_key": "",
+      "external": true,
+      "tier": "once"
+    },
+    {
+      "id": "minimax",
+      "title": "MiniMax",
+      "prefix": "minimax",
+      "group": "cn",
+      "base": "https://api.minimaxi.com",
+      "probe": "/v1/models",
+      "console": "https://platform.minimaxi.com/user-center/basic-information/interface-key",
+      "quota": "一次性 ¥15 代金券，用完即止",
+      "probe_model": "minimax:MiniMax-M2.5",
+      "api_key": "",
+      "external": true,
+      "tier": "once"
+    },
+    {
+      "id": "deepseek",
+      "title": "DeepSeek 官方",
+      "prefix": "deepseek",
+      "group": "cn",
+      "base": "https://api.deepseek.com",
+      "probe": "/v1/models",
+      "console": "https://platform.deepseek.com/api_keys",
+      "quota": "新用户赠送额度，30 天内有效",
+      "probe_model": "deepseek:deepseek-chat",
+      "api_key": "",
+      "external": true,
+      "tier": "once"
+    },
+    {
+      "id": "github",
+      "title": "GitHub Models",
+      "prefix": "github",
+      "group": "intl",
+      "base": "https://models.github.ai/inference",
+      "probe": "/models",
+      "console": "https://github.com/settings/tokens",
+      "quota": "低档 15 次/分 · 150 次/天，UTC 0 点重置",
+      "probe_model": "github:openai/gpt-4.1-mini",
+      "api_key": "",
+      "external": true,
+      "tier": "daily"
     }
   ]
 }

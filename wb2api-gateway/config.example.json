@@ -129,11 +129,11 @@
   "forward": {
     "trae": {
       "base_url": "http://127.0.0.1:7867",
-      "api_key": "AUTO (first run: scripts/provision.py syncs it with trae2api-src/trae.key)"
+      "api_key": ""
     },
     "loomy": {
       "base_url": "http://127.0.0.1:7870",
-      "api_key": "AUTO (first run: scripts/provision.py generates and syncs with loomy api_keys)"
+      "api_key": ""
     },
     "sili": {
       "base_url": "https://api.siliconflow.cn",
@@ -149,21 +149,94 @@
     },
     "nvidia": {
       "base_url": "https://integrate.api.nvidia.com",
+      "proxy": "auto",
       "api_key": "",
-      "note": "NVIDIA NIM 免费额度  key: build.nvidia.com 获取 API Key（proxy=auto：启动时自动探测本机 Clash 端口，探不到则直连；只影响本前缀）",
-      "proxy": "auto"
+      "note": "NVIDIA NIM 免费额度  key: build.nvidia.com 获取 API Key"
     },
     "or": {
       "base_url": "https://openrouter.ai/api",
+      "proxy": "auto",
+      "user_agent": "",
       "api_key": "",
-      "note": "OpenRouter 免费档  key: openrouter.ai/settings/keys  只能调 :free 后缀模型，50次/天（proxy=auto：启动时自动探测本机 Clash 端口，探不到则直连；只影响本前缀）",
-      "proxy": "auto"
+      "note": "OpenRouter 免费档  key: openrouter.ai/settings/keys  只能调 :free 后缀模型，50次/天"
     },
-    "oc": {
-      "base_url": "https://opencode.ai/zen",
-      "api_key_file": "~/.local/share/opencode/auth.json",
-      "api_key_json_path": "opencode.key",
-      "note": "OpenCode Zen 免费模型（big-pickle / mimo-v2.5-free / nemotron-3-ultra-free 等）；key 自动从本机 opencode 登录态读取，无需手填"
+    "cerebras": {
+      "base_url": "https://api.cerebras.ai",
+      "proxy": "auto",
+      "api_key": "",
+      "note": "Cerebras 免费档 约100万 tokens/天（30 次/分）；key: cloud.cerebras.ai -> API Keys；必须走国外代理"
+    },
+    "gemini": {
+      "base_url": "https://generativelanguage.googleapis.com",
+      "api_path": "/v1beta/openai",
+      "proxy": "auto",
+      "api_key": "",
+      "note": "Google AI Studio 免费档（Gemini Flash 每天数百次，太平洋时间 0 点重置）；key: aistudio.google.com/apikey；走 OpenAI 兼容层 /v1beta/openai；必须走国外代理"
+    },
+    "cf": {
+      "base_url": "https://api.cloudflare.com/client/v4/accounts/ACCOUNT_ID/ai",
+      "api_key": "",
+      "note": "Cloudflare Workers AI 免费 10000 neurons/天（UTC 0 点重置）；token: dash.cloudflare.com -> Workers AI -> API 令牌（需 Workers AI 读权限）；base_url 里的 ACCOUNT_ID 换成自己的账户 ID；国内可直连"
+    },
+    "scnet": {
+      "base_url": "https://api.scnet.cn/api/llm",
+      "api_key": "",
+      "note": "国家超算互联网：新用户 1000 万 tokens（30 天）；key: scnet.cn -> 模型API -> API Keys；base 到 /api/llm，接口 /v1"
+    },
+    "zhipu": {
+      "base_url": "https://open.bigmodel.cn",
+      "api_path": "/api/paas/v4",
+      "api_key": "",
+      "note": "智谱 GLM：GLM-4-Flash / 4.7-Flash 永久免费；key: open.bigmodel.cn -> API Keys；路径 /api/paas/v4"
+    },
+    "qianfan": {
+      "base_url": "https://qianfan.baidubce.com",
+      "api_path": "/v2",
+      "api_key": "",
+      "note": "百度千帆：ERNIE-Speed / Lite 长期免费；key: console.bce.baidu.com/qianfan -> API Key；路径 /v2"
+    },
+    "volc": {
+      "base_url": "https://ark.cn-beijing.volces.com",
+      "api_path": "/api/v3",
+      "api_key": "",
+      "note": "火山方舟：每模型 50 万 + 每日 200 万（需在控制台开通模型）；key: console.volcengine.com/ark；路径 /api/v3"
+    },
+    "hunyuan": {
+      "base_url": "https://api.hunyuan.cloud.tencent.com",
+      "api_key": "",
+      "note": "腾讯混元：hunyuan-lite 永久免费 + 每模型 100 万/年；key: console.cloud.tencent.com/hunyuan"
+    },
+    "xh": {
+      "base_url": "https://spark-api-open.xf-yun.com",
+      "api_key": "",
+      "note": "讯飞星火：Spark Lite 永久免费（QPS=2）；key: console.xfyun.cn -> 服务接口认证 APIPassword"
+    },
+    "moonshot": {
+      "base_url": "https://api.moonshot.cn",
+      "api_key": "",
+      "note": "月之暗面 Kimi：新用户 ¥15 代金券；key: platform.moonshot.cn"
+    },
+    "minimax": {
+      "base_url": "https://api.minimaxi.com",
+      "api_key": "",
+      "note": "MiniMax：新用户 ¥15 代金券；key: platform.minimaxi.com"
+    },
+    "deepseek": {
+      "base_url": "https://api.deepseek.com",
+      "api_key": "",
+      "note": "DeepSeek 官方：新用户赠送额度（30 天）；key: platform.deepseek.com"
+    },
+    "github": {
+      "base_url": "https://models.github.ai/inference",
+      "api_path": "/",
+      "proxy": "auto",
+      "api_key": "",
+      "note": "GitHub Models：GPT-4.1 等免费（10 RPM/50 RPD，低档 15 RPM/150 RPD）；key: github.com/settings/tokens（需 models:read）；必须走代理"
+    },
+    "ncc": {
+      "base_url": "https://ai.nccsec.cn",
+      "api_key": "",
+      "note": "NCC 国家网络空间安全云社区：每天登录领 50 积分（当日清零、不累计），模型 cyber-model-1 / cyber-model-2；key: nccsec.cn/llm -> 新建令牌；国内直连"
     }
   }
 }

@@ -41,12 +41,36 @@ button.btn:hover { filter:brightness(1.1); }
 body.panel-wide .content { max-width:none; padding:10px 12px; }   /* 面板视图同时收窄内边距，多留 28px 给面板 */
 .view { display:none; } .view.active { display:block; }
 h3.sec { font-size:14px; color:var(--sub); font-weight:600; margin:0 0 12px; }
+h3.sec .secsub { font-weight:400; font-size:12px; color:var(--sub); opacity:.75; margin-left:10px; }
+.card.tipcard { background:linear-gradient(180deg,var(--accbg),transparent); border-style:dashed; grid-column:1/-1; }
+.card.tipcard .m { font-size:12.5px; }
+nav .navgrp { font-size:11px; letter-spacing:.08em; color:var(--sub); opacity:.7; margin:14px 0 4px 12px; font-weight:600; }
+nav .navgrp:first-of-type { margin-top:2px; }
 .cardrow { display:grid; grid-template-columns:repeat(auto-fill,minmax(230px,1fr)); gap:14px; margin-bottom:26px; }
 .card { background:var(--card); border:1px solid var(--line); border-radius:12px; padding:16px 18px; transition:border-color .15s; }
 .card.click { cursor:pointer; } .card.click:hover { border-color:var(--acc); }
-.card .t { font-weight:600; margin-bottom:6px; display:flex; align-items:center; }
+.card .t { font-weight:600; margin-bottom:6px; display:flex; align-items:center; flex-wrap:wrap; gap:2px 0; }
 .card .m { color:var(--sub); font-size:12.5px; line-height:1.7; }
 .pill { display:inline-block; padding:1px 8px; border-radius:999px; font-size:11px; background:#eef2f7; color:var(--sub); }
+/* 额度类型徽章：daily=每天回血 / always=永久免费 / once=一次性用完即止 */
+.tier { display:inline-block; padding:1px 7px; border-radius:999px; font-size:10.5px; font-weight:600; margin-left:6px; white-space:nowrap; flex:none; }
+.tier.daily { background:#e7f7ee; color:#137a3c; }
+.tier.always { background:#e8efff; color:#1d4ed8; }
+.tier.once { background:#f1f2f5; color:#8a94a6; }
+.card.dim { opacity:.66; }
+.card.dim:hover { opacity:1; }
+.tierbar { background:var(--card); border:1px solid var(--line); border-radius:12px; padding:13px 16px; margin-bottom:22px; }
+.tierbar .tb-h { font-size:12.5px; color:var(--sub); margin-bottom:9px; }
+.tierbar .tb-h b { color:var(--txt); }
+.tierbar .tb-row { display:flex; gap:10px; flex-wrap:wrap; }
+.tb-chip { display:flex; align-items:center; gap:8px; border:1px solid var(--line); border-radius:9px; padding:7px 13px; font-size:12.5px; cursor:pointer; background:#fbfcfd; }
+.tb-chip:hover { border-color:var(--acc); }
+.tb-chip b { font-size:15px; }
+.qhead { display:flex; align-items:baseline; gap:9px; margin:22px 0 10px; }
+.qhead .qt { font-size:13.5px; font-weight:700; }
+.qhead .qd { font-size:12px; color:var(--sub); }
+.tblwrap { border:1px solid var(--line); border-radius:10px; overflow:hidden; }
+.tblwrap table { margin:0; }
 .cardacts { display:flex; gap:8px; margin-top:11px; flex-wrap:wrap; }
 .cardacts button { background:#f4f6fa; border:1px solid var(--line); color:#2b3340; border-radius:7px; padding:5px 12px; font-size:12px; cursor:pointer; }
 .cardacts button:hover { border-color:var(--acc); color:var(--acc); }
@@ -56,6 +80,26 @@ h3.sec { font-size:14px; color:var(--sub); font-weight:600; margin:0 0 12px; }
 .stat .n { font-size:26px; font-weight:700; letter-spacing:-.5px; }
 .stat .n small { font-size:15px; font-weight:600; color:var(--sub); }
 .stat .l { color:var(--sub); font-size:12px; margin-top:3px; }
+/* 签到台：WorkBuddy / 魔搭 / NCC 三张卡并排 */
+.signgrid { display:grid; grid-template-columns:repeat(auto-fit,minmax(320px,1fr)); gap:14px; margin-bottom:10px; }
+.signcard { background:var(--card); border:1px solid var(--line); border-radius:12px; padding:15px 17px; display:flex; flex-direction:column; gap:9px; }
+.signcard .sh { display:flex; align-items:center; gap:6px; font-weight:650; font-size:13.5px; flex-wrap:wrap; }
+.signcard .big { font-size:23px; font-weight:700; letter-spacing:-.4px; line-height:1.2; }
+.signcard .big small { font-size:12.5px; font-weight:500; color:var(--sub); }
+.signcard .bar { height:6px; background:#eef1f5; border-radius:99px; overflow:hidden; }
+.signcard .bar i { display:block; height:100%; background:var(--ok); transition:width .3s; }
+.signrow { display:flex; gap:20px; flex-wrap:wrap; }
+.signrow .k { font-size:11px; color:var(--sub); }
+.signrow .v { font-size:15px; font-weight:650; }
+.signacts { margin-top:auto; display:flex; gap:8px; flex-wrap:wrap; align-items:center; }
+button.mini { background:#f3f5f8; border:1px solid var(--line); border-radius:7px; padding:5px 11px; font-size:12px; cursor:pointer; color:var(--txt); }
+button.mini:hover { border-color:var(--acc); color:var(--acc); }
+button.mini.pri { background:var(--acc); border-color:var(--acc); color:#fff; }
+button.mini:disabled { opacity:.55; cursor:default; }
+.signlist { margin-top:2px; font-size:11.5px; color:var(--sub); }
+.signlist summary { cursor:pointer; color:var(--acc); }
+.signlist table { margin-top:6px; width:100%; border-collapse:collapse; }
+.signlist td, .signlist th { padding:3px 6px; border-bottom:1px solid var(--line); text-align:left; font-size:11.5px; }
 .stat.ok .n { color:var(--ok); } .stat.warn .n { color:#d97706; } .stat.bad .n { color:var(--bad); }
 
 /* 统一调用（仿 接入信息 卡） */
@@ -175,15 +219,19 @@ td .m-id:hover { background:var(--accbg); color:var(--acc); }
     </div>
   </div>
   <nav id="nav">
+    <div class="navgrp">概览</div>
     <a data-v="status">🛰 服务状态</a>
     <a data-v="stats">📊 数据总览</a>
+    <div class="navgrp">用量与额度</div>
     <a data-v="usage">📈 Token 用量</a>
     <a data-v="quota">🎁 免费额度</a>
+    <div class="navgrp">接入与配置</div>
     <a data-v="access">🔌 统一调用</a>
+    <a data-v="models">🧩 模型汇总</a>
     <a data-v="keys">🔑 Key 配置</a>
+    <div class="navgrp">运维</div>
     <a data-v="panel">🖥 管理面板</a>
     <a data-v="logs">📜 运行日志</a>
-    <a data-v="models">🧩 模型汇总</a>
   </nav>
   <div class="side-bottom"><span class="dot" id="side-dot"></span><span id="side-txt">检测中...</span></div>
 </aside>
@@ -200,15 +248,14 @@ td .m-id:hover { background:var(--accbg); color:var(--acc); }
   <div class="content">
 
   <section class="view" id="v-status">
-    <h3 class="sec">服务卡片（点击进入对应管理面板）</h3>
-    <div class="cardrow" id="cards"></div>
-    <h3 class="sec">云端免费通道（点卡片进控制台拿 key · 去「Key 配置」页直接填写）</h3>
-    <div class="cardrow" id="cards-ext"></div>
+    <div class="tierbar" id="tierbar"></div>
+    <div id="status-groups"></div>
   </section>
 
   <section class="view" id="v-stats">
     <h3 class="sec">wb2api 网关 · 账号池</h3>
     <div class="statrow" id="gw-stats"></div>
+    <div id="gw-accts"></div>
     <h3 class="sec">各旁路服务</h3>
     <div class="cardrow" id="svc-stats"></div>
   </section>
@@ -231,23 +278,31 @@ td .m-id:hover { background:var(--accbg); color:var(--acc); }
     </tr></thead><tbody id="u-models"><tr><td colspan="9">加载中...</td></tr></tbody></table>
     <h3 class="sec">按通道</h3>
     <table><thead><tr><th style="width:120px">通道</th><th style="width:90px">请求</th><th style="width:90px">错误</th><th style="width:130px">total tokens</th><th style="width:100px">积分</th><th style="width:110px">均延迟</th><th style="width:100px">均 TPS</th></tr></thead><tbody id="u-realms"></tbody></table>
-    <div class="note" style="margin-top:10px">口径：<b>所有走统一入口（7863）的通道都会记账</b>——网关原生（cn:/global:）按账号记，其余通道（trae:/loomy:/sili:/ali:/ms:/nvidia:/or:）按「调用过的模型」记；失败请求也计入（错误列可见）。token 统计来自上游响应的 usage 字段，个别旁路服务不回 usage 时只记请求与延迟。「今天」按本机时区计算；数据 60 秒缓存，点「刷新」立即重拉。</div>
+    <div class="note" style="margin-top:10px">口径：<b>所有走统一入口（7863）的通道都会记账</b>——网关原生（cn:/global:）按账号记，其余通道（trae:/loomy:/sili:/ali:/ms:/scnet:/zhipu:/qianfan:/volc:/hunyuan:/xh:/moonshot:/minimax:/deepseek:/cerebras:/gemini:/cf:/github:/nvidia:/or:）按「调用过的模型」记；失败请求也计入（错误列可见）。token 统计来自上游响应的 usage 字段，个别旁路服务不回 usage 时只记请求与延迟。「今天」按本机时区计算；数据 60 秒缓存，点「刷新」立即重拉。</div>
   </section>
 
   <section class="view" id="v-quota">
     <div class="vbar">
-      <span class="vts">每日免费额度 · 该点的一键点</span>
+      <span class="vts">免费额度 · 按「能不能长期用」分三档</span>
       <span class="pgrow"></span>
       <button onclick="loadQuota(true)">刷新</button>
     </div>
-    <h3 class="sec">魔搭 ModelScope · 每日 200 魔粒（绑阿里云再 +50）</h3>
-    <div id="q-ms">加载中...</div>
-    <h3 class="sec">其它按天给额度的平台 <span style="font-weight:400;color:var(--sub);font-size:12px">（不用签到，注册即有；额度按各自时区 0 点重置）</span></h3>
-    <table><thead><tr>
-      <th style="width:170px">平台</th><th style="width:230px">每日免费额度</th>
-      <th style="width:110px">要签到吗</th><th>说明</th><th style="width:120px">拿 Key</th>
-    </tr></thead><tbody id="q-tb"></tbody></table>
-    <div class="note" style="margin-top:10px">判断标准：<b>能白拿、不用挂卡、每天自动回血</b>。魔搭是唯一需要「每天登录点一下」的（不点当天 200 魔粒不生效，短期魔粒 24 小时过期）；其余都是配额制，调用时自动扣，第二天自动恢复。已接入本项目的通道可直接用「前缀:模型名」调用，没接入的在「Key 配置」页填 key 即可。</div>
+    <h3 class="sec">🗓 每日签到台<span class="secsub">WorkBuddy 账号池自动签 · 魔搭一键领 · NCC 要手动登录</span></h3>
+    <div id="q-sign" class="signgrid"><div class="card" style="padding:16px;color:var(--sub)">加载中...</div></div>
+    <div class="card" style="padding:13px 16px;margin:8px 0 4px;border-left:3px solid #d97706">
+      <div style="font-weight:600;margin-bottom:5px">每天顺序做这三步（漏一步当天额度就少一块）</div>
+      <div class="m" style="line-height:1.85">
+        · <b>WorkBuddy 账号池</b>：不用手动点，看门狗在跑就会在 <b id="q-wb-sched">09:00 / 21:00</b> 自动签；当天没签上就点卡片里的「一键全部签到」补一次<br>
+        · <b>魔搭 ModelScope</b>：点「立即领取」（<b>00:05 也会自动领一次</b>，接口幂等）；魔粒 24 小时内有效，隔天作废<br>
+        · <b>NCC</b>：<b style="color:#b45309">必须退出再重新登录一次 nccsec.cn</b> 才发当天的 50 积分 —— 不是自动到账，也没有签到按钮；登录后去「个人中心 → 大模型中心」确认余额。积分<b>当日 0 点清零、不累计</b>
+      </div>
+    </div>
+    <div id="q-tiers"></div>
+    <div class="note" style="margin-top:14px">判断标准只有一条：<b>能不能一直白用</b>。
+      <b style="color:#137a3c">⏱ 每日回血</b>＝每天（或每分钟）自动恢复额度，可以长期当主力，用完等到明天就好；
+      <b style="color:#1d4ed8">♾ 永久免费</b>＝指定模型长期不扣费，模型偏小但永远有；
+      <b style="color:#8a94a6">⏳ 一次性</b>＝代金券 / 新用户赠送，用完即止、不会回血，只适合临时补一下，<b>不建议当主力</b>。
+      已接入本项目的通道直接用「前缀:模型名」调用；没填 key 的在「Key 配置」页粘贴即可。</div>
   </section>
 
   <section class="view" id="v-access">
@@ -261,7 +316,7 @@ td .m-id:hover { background:var(--accbg); color:var(--acc); }
         <span class="note" style="margin:0">与面板同一把钥匙：客户端请在 Authorization: Bearer 里带上</span>
       </div>
       <div class="chips" id="prefix-chips"></div>
-      <div class="note">模型名写「前缀:模型名」即可路由，如 trae:Doubao-Seed-2.1-Turbo、sili:deepseek-ai/DeepSeek-V4、ali:qwen-plus；cn:/global: 为网关原生模型。sili/ali/ms/nvidia/or 是免费平台直连通道（nvidia/or 走小猫 7890）：注册后在「Key 配置」页粘贴保存、点一下「重启网关生效」即可（详见《免费平台接入指南.md》）。具体哪个模型能用，以「模型汇总」页列出的为准。</div>
+      <div class="note">模型名写「前缀:模型名」即可路由，如 trae:Doubao-Seed-2.1-Turbo、sili:deepseek-ai/DeepSeek-V4、ali:qwen-plus、scnet:DeepSeek-R1-Distill-Qwen-7B、zhipu:glm-4-flash、deepseek:deepseek-chat；cn:/global: 为网关原生模型。国内的 sili/ali/ms/scnet/zhipu/qianfan/volc/hunyuan/xh/moonshot/minimax/deepseek 与 cf 直连，nvidia/or/cerebras/gemini/github 走小猫代理：注册后在「Key 配置」页粘贴保存、点一下「重启网关生效」即可（详见《免费平台接入指南.md》）。具体哪个模型能用，以「模型汇总」页列出的为准。</div>
     </div>
     <div class="proto">
       <div class="head">调用示例 <span>curl · stream</span></div>
@@ -337,7 +392,7 @@ td .m-id:hover { background:var(--accbg); color:var(--acc); }
 <script>
 let HUB=null, STATUS=null, STATS=null, ACTIVE=null, VIEW='status';
 const TITLES={status:'服务状态',stats:'数据总览',usage:'Token 用量',quota:'免费额度',access:'统一调用',keys:'Key 配置',panel:'管理面板',logs:'运行日志',models:'模型汇总'};
-const SUBS={status:'各服务在线状态 · 点击卡片进面板',stats:'账号池 / 积分 / 登录态 · 聚合自各面板接口',usage:'网关统一入口的 token / 积分消耗 · 调用过的通道都记账',quota:'每日白拿的额度 · 该点的一键点 · 该看的直达',access:'所有前缀模型共用这一个入口和这一把 key',keys:'云端免费通道的 key 在这里直接填 · 保存后点「重启网关生效」',panel:'各服务原版面板（iframe 内嵌）',logs:'合并终端落盘输出 · 可按前缀过滤',models:'点按钮才逐模型实测（1 token/个）· 只列出能出字的，没通过的不显示'};
+const SUBS={status:'各服务在线状态 · 点击卡片进面板',stats:'账号池 / 积分 / 登录态 · 聚合自各面板接口',usage:'网关统一入口的 token / 积分消耗 · 调用过的通道都记账',quota:'只留能长期白用的 · 每日回血 / 永久免费 / 一次性三档分清楚',access:'所有前缀模型共用这一个入口和这一把 key',keys:'云端免费通道的 key 在这里直接填 · 保存后点「重启网关生效」',panel:'各服务原版面板（iframe 内嵌）',logs:'合并终端落盘输出 · 可按前缀过滤',models:'点按钮才逐模型实测（1 token/个）· 只列出能出字的，没通过的不显示'};
 
 /* ---- 视图切换 ---- */
 document.getElementById('nav').addEventListener('click',e=>{
@@ -359,6 +414,8 @@ async function jget(u){ return (await fetch(u)).json(); }
 async function refreshAll(){
   try{
     if(!HUB) HUB=await jget('/hub.json');
+    // 骨架先上屏：/api/status 要并发探活十几个服务，几秒钟内先显示「检测中…」而不是白屏
+    if(!STATUS && VIEW==='status') renderStatus();
     if(['status','models','access'].includes(VIEW)||!STATUS) STATUS=await jget('/api/status');
     if(['status','stats'].includes(VIEW)||!STATS) STATS=await jget('/api/stats');
     render();
@@ -379,54 +436,198 @@ function render(){
   if(VIEW==='quota'){ loadQuota(); }
 }
 
-/* ---- 免费额度（魔搭一键领 + 其它平台配额清单） ---- */
-let QUOTA=null;
+/* ---- 免费额度（魔搭一键领 + 平台按「能不能长期用」分三档） ---- */
+let QUOTA=null, Q_ONCE_OPEN=false;
+const TIER_META={
+  daily:{icon:'⏱',t:'每日回血 · 可以长期当主力',d:'每天（或每分钟）自动恢复额度，用完等明天'},
+  always:{icon:'♾',t:'永久免费 · 不限日',d:'指定模型长期不扣费，模型偏小但一直有'},
+  once:{icon:'⏳',t:'一次性 · 用完即止（不建议当主力）',d:'代金券 / 新用户赠送，不会回血，只适合临时补'}
+};
 const QUOTA_ROWS=[
-  ['OpenRouter（or:）','50 次/天（充过 $10 后 1000 次/天），20 次/分','不用','只能调带 :free 后缀的模型；UTC 0 点重置','https://openrouter.ai/settings/keys'],
-  ['Groq','约 1000 次/天（部分模型 14400 次/天），30 次/分','不用','速度最快；Llama / Qwen / GPT-OSS 免费档','https://console.groq.com/keys'],
-  ['Cerebras','约 100 万 tokens/天，30 次/分','不用','token 吞吐最猛；GLM / GPT-OSS','https://cloud.cerebras.ai'],
-  ['Google AI Studio','Gemini Flash 每天数百次（按模型），太平洋时间 0 点重置','不用','Gemma 系列额度更大；无需信用卡','https://aistudio.google.com/apikey'],
-  ['Cloudflare Workers AI','10000 neurons/天，UTC 0 点重置','不用','Llama / Qwen / Mistral / GLM + 图像模型','https://dash.cloudflare.com/profile/api-tokens'],
-  ['NVIDIA NIM（nvidia:）','40 次/分（无每日上限）','不用','46+ 模型；国内直连不稳，本项目已配「仅此通道走 Clash」','https://build.nvidia.com/'],
-  ['OpenCode Zen（oc:）','免费模型不限日额度（有速率/月限额，超限 429）','不用','big-pickle / mimo-v2.5-free / nemotron-3-ultra-free / deepseek-v4-flash-free','https://opencode.ai/auth'],
-  ['Z.ai（GLM 国际站）','GLM-4.5/4.6 Flash 免费','不用','国际站端点，不需要国内手机号','https://z.ai/manage-apikey/apikey-list'],
-  ['Cohere','试用 key 约 1000 次/月','不用','Command A/R、Aya、rerank、embedding','https://dashboard.cohere.com/api-keys'],
-  ['硅基流动（sili:）','一次性 ¥14 赠送 + 部分模型永久免费','不用','没有每日回血，用完就没有','https://cloud.siliconflow.cn/account/ak'],
-  ['阿里百炼（ali:）','每个模型 100 万 token，90 天有效','不用','新用户额度，不是每日刷新','https://bailian.console.aliyun.com/?apiKey=1#/api-key'],
+  // ⏱ 每日回血
+  {tier:'daily',n:'魔搭 ModelScope（ms:）',q:'每天 200 魔粒（绑阿里云 +50），00:00 重置',s:'要（已自动化）',d:'唯一要签到的；上方有「立即领取」，00:05 也会自动领；魔粒 24 小时内有效',u:'https://modelscope.cn/',p:'ms'},
+  {tier:'daily',n:'NCC 国家网络空间安全云社区（ncc:）',q:'每天 50 积分（当日清零 · 不累计），约合千万 tokens',s:'要（每天重登）',d:'⚠ 必须每天重新登录一次 nccsec.cn（退出再登录）才会发 50 积分，不是自动到账；登录后去「个人中心 → 大模型中心」看余额；模型 cyber-model-1 / cyber-model-2，国内直连',u:'https://nccsec.cn/user-center/llm-center',p:'ncc'},
+  {tier:'daily',n:'Cerebras（cerebras:）',q:'约 100 万 tokens/天 · 30 次/分',s:'不用',d:'token 吞吐最猛；走代理；控制台确认 Free tier 已开',u:'https://cloud.cerebras.ai',p:'cerebras'},
+  {tier:'daily',n:'Google AI Studio（gemini:）',q:'Gemini Flash 每天数百次（按模型）',s:'不用',d:'太平洋时间 0 点重置；OpenAI 兼容层 /v1beta/openai；走代理',u:'https://aistudio.google.com/apikey',p:'gemini'},
+  {tier:'daily',n:'Cloudflare Workers AI（cf:）',q:'10000 neurons/天',s:'不用',d:'UTC 0 点重置；base_url 要填 ACCOUNT_ID；国内可直连',u:'https://dash.cloudflare.com/profile/api-tokens',p:'cf'},
+  {tier:'daily',n:'OpenRouter（or:）',q:'50 次/天 · 20 次/分（充 $10 后 1000 次/天）',s:'不用',d:'只认带 :free 后缀的模型；UTC 0 点重置；走代理',u:'https://openrouter.ai/settings/keys',p:'or'},
+  {tier:'daily',n:'NVIDIA NIM（nvidia:）',q:'40 次/分，无每日上限',s:'不用',d:'速率制，长期可用；部分模型要先去 build.nvidia.com 点一次开通；走代理',u:'https://build.nvidia.com/',p:'nvidia'},
+  {tier:'daily',n:'GitHub Models（github:）',q:'低档 150 次/天 · 15 次/分',s:'不用',d:'UTC 0 点重置；token 需 models:read 权限；走代理',u:'https://github.com/settings/tokens',p:'github'},
+  {tier:'daily',n:'火山方舟（volc:）',q:'每天 200 万 tokens + 每模型 50 万',s:'不用',d:'0 点重置；需控制台手动开通模型；路径 /api/v3',u:'https://console.volcengine.com/ark',p:'volc'},
+  // ♾ 永久免费
+  {tier:'always',n:'智谱 GLM（zhipu:）',q:'GLM-4-Flash / 4.7-Flash 永久免费',s:'不用',d:'不扣额度、不限日；另有新用户 2000 万；路径 /api/paas/v4',u:'https://open.bigmodel.cn/usercenter/apikeys',p:'zhipu'},
+  {tier:'always',n:'百度千帆（qianfan:）',q:'ERNIE-Speed / Lite 长期免费',s:'不用',d:'QPS 50，长期不扣费；路径 /v2',u:'https://console.bce.baidu.com/qianfan/ais/console/apiKey',p:'qianfan'},
+  {tier:'always',n:'腾讯混元（hunyuan:）',q:'hunyuan-lite 永久免费',s:'不用',d:'另有每模型 100 万/年；微信生态',u:'https://console.cloud.tencent.com/hunyuan/api-key',p:'hunyuan'},
+  {tier:'always',n:'讯飞星火（xh:）',q:'Spark Lite 永久免费',s:'不用',d:'QPS 2，中文强',u:'https://console.xfyun.cn/services/bmx1',p:'xh'},
+  // ⏳ 一次性（用完即止）
+  {tier:'once',n:'超算互联网（scnet:）',q:'新用户 1000 万 tokens · 30 天有效',s:'不用',d:'国家队，DeepSeek/Qwen/GLM 都有；到期不刷新',u:'https://www.scnet.cn/ui/llm/',p:'scnet'},
+  {tier:'once',n:'阿里百炼（ali:）',q:'每模型 100 万 tokens · 90 天有效',s:'不用',d:'新用户额度，不是每日刷新',u:'https://bailian.console.aliyun.com/?apiKey=1#/api-key',p:'ali'},
+  {tier:'once',n:'DeepSeek 官方（deepseek:）',q:'新用户赠送额度 · 30 天有效',s:'不用',d:'错峰半价；用完要自己充',u:'https://platform.deepseek.com/api_keys',p:'deepseek'},
+  {tier:'once',n:'硅基流动（sili:）',q:'一次性 ¥14 赠送',s:'不用',d:'部分小模型永久免费，其余扣赠金，用完即止',u:'https://cloud.siliconflow.cn/account/ak',p:'sili'},
+  {tier:'once',n:'月之暗面 Kimi（moonshot:）',q:'一次性 ¥15 代金券',s:'不用',d:'长上下文；赠金用完要充值',u:'https://platform.moonshot.cn/console/api-keys',p:'moonshot'},
+  {tier:'once',n:'MiniMax（minimax:）',q:'一次性 ¥15 代金券',s:'不用',d:'M2.5 系列；赠金用完要充值',u:'https://platform.minimaxi.com/',p:'minimax'},
 ];
+let WBQ=null;
 async function loadQuota(force){
-  const box=document.getElementById('q-ms'); if(!box) return;
-  try{ QUOTA=await jget('/api/free-quota/status'); }
-  catch(e){ box.innerHTML='<div class="card" style="padding:16px">读取失败：'+esc(e)+'</div>'; return; }
+  const box=document.getElementById('q-sign'); if(!box) return;
+  // 魔搭与 WorkBuddy 互不依赖：一个挂了另一个照样显示
+  const [msR, wbR, nccR] = await Promise.allSettled([
+    jget('/api/free-quota/status'+(force?'?t='+Date.now():'')),
+    jget('/api/workbuddy/checkin'+(force?'?force=1':'')),
+    jget('/api/ncc/probe'+(force?'?force=1':'')),
+  ]);
+  if(msR.status==='fulfilled') QUOTA=msR.value;
+  if(wbR.status==='fulfilled') WBQ=wbR.value;
+  QUOTA=QUOTA||{};
+  if(nccR.status==='fulfilled') QUOTA.ncc=nccR.value;
+  if(msR.status==='rejected' && wbR.status==='rejected'){
+    box.innerHTML='<div class="card" style="padding:16px">读取失败：'+esc(String(msR.reason||wbR.reason))+'</div>';
+    return;
+  }
   renderQuota();
 }
-function renderQuota(){
-  const box=document.getElementById('q-ms'); if(!box) return;
-  const q=(QUOTA&&QUOTA.modelscope)||{};
-  let head='';
-  if(!q.ok){
-    head='<div class="card" style="padding:16px"><div style="font-weight:700;color:#c0392b">魔搭不可用</div>'
-      +'<div class="note" style="margin-top:6px">'+esc(q.error||'未知错误')+'</div>'
-      +'<div class="note" style="margin-top:4px">key 在「Key 配置」页的 <b>ms</b> 行粘贴 ms- 令牌；换完点「重启网关生效」。</div></div>';
-  }else{
-    const items=(q.today_items||[]).map(i=>'<span class="chip">'+esc(i.title||i.rule)+' +'+i.amount+'</span>').join(' ');
-    head='<div class="card" style="padding:16px;display:flex;gap:22px;align-items:center;flex-wrap:wrap">'
-      +'<div><div style="color:var(--sub);font-size:12px">今日（'+esc(q.today)+'）已到账</div><div style="font-size:26px;font-weight:700">'+(q.earned_today||0)+' <span style="font-size:14px;font-weight:400">魔粒</span></div></div>'
-      +'<div><div style="color:var(--sub);font-size:12px">可用余额</div><div style="font-size:20px;font-weight:700">'+(q.available==null?'—':q.available)+'</div></div>'
-      +'<div><div style="color:var(--sub);font-size:12px">今日消耗</div><div style="font-size:20px;font-weight:700">'+(q.spend_today||0)+' <span style="font-size:12px;font-weight:400">/ '+(q.calls_today||0)+' 次</span></div></div>'
-      +'<div style="flex:1;min-width:220px"><div style="color:var(--sub);font-size:12px;margin-bottom:4px">今日明细</div>'+(items||'<span class="note" style="margin:0">今天还没领到</span>')+'</div>'
-      +'<button class="btn pri" id="q-btn" onclick="doCheckin()">'+(q.checked_in?'再领一次（幂等）':'立即领取')+'</button>'
-      +'</div>'
-      +'<div class="note" style="margin-top:8px">已开启每日自动：<b>00:05 自动领一次</b>（接口幂等，重复点不会多发）。'
-      +(QUOTA.auto&&QUOTA.auto.last_run?'上次自动：'+esc(QUOTA.auto.last_run)+' · '+esc(QUOTA.auto.last_result||''):'本进程启动后首个 00:05 生效')
-      +'。短期魔粒 24 小时有效——今天要用就别等自动，直接点。</div>';
+function signCardWB(){
+  const w=(WBQ&&WBQ.ok)?WBQ:null;
+  if(!w){
+    return '<div class="signcard"><div class="sh"><span class="dot bad"></span>WorkBuddy 账号池</div>'
+      +'<div class="big" style="color:#c0392b">读取失败</div>'
+      +'<div class="m">'+esc((WBQ&&WBQ.error)||'网关面板没有响应，确认 7863 是否在跑')+'</div>'
+      +'<div class="signacts"><button class="mini" onclick="loadQuota(true)">重试</button></div></div>';
   }
-  const rows=QUOTA_ROWS.map(r=>'<tr><td><b>'+r[0]+'</b></td><td>'+r[1]+'</td><td>'+(r[2]==='不用'?'<span style="color:#1e8e3e">'+r[2]+'</span>':r[2])+'</td><td style="color:var(--sub)">'+r[3]+'</td><td><a href="'+r[4]+'" target="_blank" rel="noopener">打开 ↗</a></td></tr>').join('');
-  document.getElementById('q-tb').innerHTML=rows;
-  box.innerHTML=head;
+  const s=w.summary||{}, total=s.signable||0, signed=s.signed||0;
+  const pct=total?Math.round(signed*100/total):0;
+  const allDone=total>0&&signed>=total;
+  const accs=(w.accounts||[]).map(a=>'<tr><td>'+esc(a.nickname||a.uid.slice(0,8))+'</td><td>'+esc(a.realm)+'</td><td>'+fmt(a.credits)+'</td>'
+    +'<td>'+(a.can_checkin?(a.checkin_done?'<span style="color:#137a3c">已签</span>':'<span style="color:#b45309">未签</span>'):'<span style="color:#9aa4b2">不参与</span>')+'</td>'
+    +'<td>'+(a.disabled?'<span style="color:#c0392b">禁用</span>':a.cooling?'<span style="color:#b45309">冷却</span>':a.paused?'<span style="color:#9aa4b2">暂停</span>':'<span style="color:#137a3c">正常</span>')+'</td></tr>').join('');
+  return '<div class="signcard">'
+    +'<div class="sh"><span class="dot '+(signed>=total&&total?'ok':'warn')+'"></span>WorkBuddy 账号池'
+    +'<span class="pill" style="margin-left:auto">自动 '+esc(w.schedule||'09:00 / 21:00')+'</span></div>'
+    +'<div class="big">今日已签 '+signed+' <small>/ '+total+' 个可签账号</small></div>'
+    +'<div class="bar"><i style="width:'+pct+'%"></i></div>'
+    +'<div class="signrow">'
+    +'<div><div class="k">账号可用</div><div class="v">'+fmt(s.healthy||0)+' <small style="color:var(--sub)">/ '+fmt(s.total||0)+'</small></div></div>'
+    +'<div><div class="k">总积分</div><div class="v">'+fmt(s.credits||0)+'</div></div>'
+    +'<div><div class="k">7 天内到期</div><div class="v" style="color:'+((s.expiring_7d||0)>0?'#b45309':'var(--txt)')+'">'+fmt(s.expiring_7d||0)+'</div></div>'
+    +'</div>'
+    +'<div class="m">'+esc(allDone?'今天都签完了，积分已到账；余额每 5 分钟自动刷新。':'还有 '+(total-signed)+' 个号今天没签上，点下面按钮补签。')+'</div>'
+    +'<details class="signlist"><summary>查看 '+((w.accounts||[]).length)+' 个账号明细</summary>'
+    +'<table><thead><tr><th>账号</th><th>域</th><th>积分</th><th>签到</th><th>状态</th></tr></thead><tbody>'+accs+'</tbody></table></details>'
+    +'<div class="signacts"><button class="mini pri" onclick="wbCheckin(this)" '+(allDone?'disabled':'')+'>'+(allDone?'今日已全部签完':'一键全部签到')+'</button>'
+    +'<button class="mini" onclick="loadQuota(true)">刷新</button>'
+    +'<span class="note" style="margin:0;font-size:11px">看门狗在跑时到点自动签，这里只用于补签</span></div></div>';
 }
+function signCardMS(){
+  const q=(QUOTA&&QUOTA.modelscope)||{};
+  if(!q.ok){
+    return '<div class="signcard"><div class="sh"><span class="dot bad"></span>魔搭 ModelScope</div>'
+      +'<div class="big" style="color:#c0392b">不可用</div>'
+      +'<div class="m">'+esc(q.error||'未知错误')+'</div>'
+      +'<div class="m">key 在「Key 配置」页的 <b>ms</b> 行粘贴 ms- 令牌，换完点「重启网关生效」。</div>'
+      +'<div class="signacts"><button class="mini" onclick="switchView(\'keys\')">去填 Key</button><button class="mini" onclick="loadQuota(true)">重试</button></div></div>';
+  }
+  const items=(q.today_items||[]).map(i=>'<span class="chip">'+esc(i.title||i.rule)+' +'+i.amount+'</span>').join(' ');
+  return '<div class="signcard">'
+    +'<div class="sh"><span class="dot '+(q.checked_in?'ok':'warn')+'"></span>魔搭 ModelScope'
+    +'<span class="pill" style="margin-left:auto">00:05 自动</span></div>'
+    +'<div class="big">今日 +'+(q.earned_today||0)+' <small>魔粒</small></div>'
+    +'<div class="signrow">'
+    +'<div><div class="k">可用余额</div><div class="v">'+(q.available==null?'—':q.available)+'</div></div>'
+    +'<div><div class="k">今日消耗</div><div class="v">'+(q.spend_today||0)+' <small style="color:var(--sub)">/ '+(q.calls_today||0)+' 次</small></div></div>'
+    +'</div>'
+    +'<div class="m">'+(items||'<span style="color:#b45309">今天还没领到</span>')+'</div>'
+    +'<div class="m">'+(q.checked_in?'今天已领过，重复点不会多发（接口幂等）。':'点一下立即到账；魔粒 24 小时内有效，隔天作废。')+'</div>'
+    +'<div class="signacts"><button class="mini pri" id="q-ms-btn" onclick="doCheckin()">'+(q.checked_in?'再领一次（幂等）':'立即领取')+'</button>'
+    +'<button class="mini" onclick="loadQuota(true)">刷新</button></div></div>';
+}
+function signCardNCC(){
+  const r=(QUOTA&&QUOTA.ncc)||{};
+  let st='<span style="color:#b45309">还没检测</span>';
+  if(r.ok) st='<span style="color:#137a3c">今天可用'+(r.reply?('：'+esc(r.reply.slice(0,14))):'（接口 200，积分已到账）')+'</span>';
+  else if(r.error) st='<span style="color:#c0392b">'+esc(r.error.slice(0,60))+'</span>';
+  return '<div class="signcard">'
+    +'<div class="sh"><span class="dot '+(r.ok?'ok':'warn')+'"></span>NCC 国家网络空间安全云社区'
+    +'<span class="pill" style="margin-left:auto">手动</span></div>'
+    +'<div class="big">50 <small>积分 / 天 · 当日清零</small></div>'
+    +'<div class="m"><b style="color:#b45309">必须退出再重新登录一次</b> nccsec.cn 才会发当天的 50 积分，没有签到按钮、不自动到账。登录后去「个人中心 → 大模型中心」看余额。</div>'
+    +'<div class="signrow"><div><div class="k">当前状态</div><div class="v" style="font-size:12.5px;font-weight:500">'+st+'</div></div></div>'
+    +'<div class="signacts"><button class="mini" onclick="nccProbe(this)">检测今日是否到账</button>'
+    +'<button class="mini" onclick="window.open(\'https://nccsec.cn/user-center/llm-center\',\'_blank\')">打开官网登录 ↗</button></div>'
+    +'<div class="m" style="font-size:11px">检测会真的发一条几十 token 的请求，只为确认积分到没到；不消耗多少额度。</div></div>';
+}
+function renderQuota(){
+  const box=document.getElementById('q-sign'); if(!box) return;
+  const sched=document.getElementById('q-wb-sched');
+  if(sched && WBQ && WBQ.ok && WBQ.schedule) sched.textContent=WBQ.schedule;
+  box.innerHTML=signCardWB()+signCardMS()+signCardNCC();
+  renderQTiers();
+}
+async function wbCheckin(btn){
+  if(btn){ btn.disabled=true; btn.textContent='已提交，等待到账…'; }
+  try{
+    const r=await (await fetch('/api/workbuddy/checkin',{method:'POST'})).json();
+    if(!r.ok) throw new Error(r.error||'触发失败');
+    toast('已开始签到，约 10 秒后自动刷新');
+    setTimeout(()=>loadQuota(true), 9000);
+  }catch(e){ toast('失败：'+e); if(btn){ btn.disabled=false; btn.textContent='一键全部签到'; } }
+}
+async function nccProbe(btn){
+  if(btn){ btn.disabled=true; btn.textContent='检测中…（可能 10~30 秒）'; }
+  try{
+    const r=await jget('/api/ncc/probe?force=1');
+    QUOTA=QUOTA||{}; QUOTA.ncc=r; renderQuota();
+    toast(r.ok?('NCC 今天可用：'+(r.reply||'已出字')):('NCC 不可用：'+(r.error||'未知')));
+  }catch(e){ toast('检测失败：'+e); }
+  finally{ if(btn){ btn.disabled=false; btn.textContent='检测今日是否到账'; } }
+}
+/* 三档表：每日回血 / 永久免费 全量展开；一次性只显示「已配 key」的，没配的收起（用户不想被干扰） */
+function renderQTiers(){
+  const host=document.getElementById('q-tiers'); if(!host) return;
+  const cfgSet=new Set(((STATUS&&STATUS.services)||[]).filter(s=>!s.no_key).map(s=>s.id));
+  let html='';
+  for(const tier of ['daily','always','once']){
+    const all=QUOTA_ROWS.filter(r=>r.tier===tier);
+    const m=TIER_META[tier];
+    let rows=all, hiddenN=0;
+    if(tier==='once' && !Q_ONCE_OPEN){
+      rows=all.filter(r=>cfgSet.has(r.p));
+      hiddenN=all.length-rows.length;
+    }
+    html+='<div class="qhead"><span class="qt">'+m.icon+' '+m.t+'</span>'
+      +'<span class="qd">'+m.d+' · '+all.length+' 家</span>'
+      +(tier==='once'&&hiddenN>0?'<button class="copybtn" style="margin-left:auto" onclick="toggleOnce()">'+(Q_ONCE_OPEN?'收起未配置的':'展开 '+hiddenN+' 家未配置')+'</button>':'')
+      +(tier==='once'&&Q_ONCE_OPEN?'<button class="copybtn" style="margin-left:auto" onclick="toggleOnce()">收起</button>':'')
+      +'</div>';
+    if(tier==='once'){
+      if(rows.length===0){
+        html+='<div class="note" style="margin:0 0 4px">一次性通道一家都没配 key —— 这些是<b>代金券 / 新用户额度，用完即止、不会回血</b>，按你的要求全部收起。想配哪家点上面「展开」。</div>';
+      }else if(hiddenN>0){
+        html+='<div class="note" style="margin:0 0 4px">下面只显示<b>你已经配了 key</b> 的 '+rows.length+' 家（用完即止，注意别当主力）；另有 '+hiddenN+' 家未配置的已收起，想配就点「展开」。</div>';
+      }
+    }
+    if(rows.length){
+      html+='<div class="tblwrap"><table><thead><tr>'
+        +'<th style="width:200px">平台</th><th style="width:240px">额度</th>'
+        +'<th style="width:110px">要签到吗</th><th>说明</th><th style="width:110px">拿 Key</th>'
+        +'</tr></thead><tbody>'
+        + rows.map(r=>{
+            const un=!cfgSet.has(r.p);
+            const tag=(tier==='once'&&un)?' <span style="font-size:10.5px;color:#b45309">未配置</span>':'';
+            return '<tr'+(tier==='once'?' style="color:#8a94a6"':'')+'>'
+              +'<td><b style="color:'+(tier==='once'?'#6b7686':'var(--txt)')+'">'+esc(r.n)+'</b>'+tag+'</td>'
+              +'<td>'+esc(r.q)+'</td>'
+              +'<td>'+(r.s==='不用'?'<span style="color:#1e8e3e">不用</span>':'<span style="color:#b45309">'+esc(r.s)+'</span>')+'</td>'
+              +'<td style="color:var(--sub)">'+esc(r.d)+'</td>'
+              +'<td><a href="'+r.u+'" target="_blank" rel="noopener">打开 ↗</a></td></tr>';
+          }).join('')
+        +'</tbody></table></div>';
+    }
+  }
+  host.innerHTML=html;
+}
+function toggleOnce(){ Q_ONCE_OPEN=!Q_ONCE_OPEN; renderQTiers(); }
 async function doCheckin(){
-  const b=document.getElementById('q-btn');
+  const b=document.getElementById('q-ms-btn');
   if(b){ b.disabled=true; b.textContent='领取中...'; }
   try{
     const r=await (await fetch('/api/free-quota/checkin',{method:'POST'})).json();
@@ -501,8 +702,8 @@ function renderUModels(){
   }).join(''):'<tr><td colspan="9" style="color:var(--sub)">该窗口没有用量记录</td></tr>';
 }
 function renderURealms(){
-  const name={cn:'cn: 网关 CN 域', global:'global: 网关 Global 域', trae:'trae: TRAE 反代', loomy:'loomy: 讯飞反代', sili:'sili: 硅基流动', ali:'ali: 阿里百炼', ms:'ms: 魔搭', nvidia:'nvidia: NVIDIA NIM', or:'or: OpenRouter'};
-  const order=['cn','global','trae','loomy','sili','ali','ms','nvidia','or'];
+  const name={cn:'cn: 网关 CN 域', global:'global: 网关 Global 域', trae:'trae: TRAE 反代', loomy:'loomy: 讯飞反代', sili:'sili: 硅基流动', ali:'ali: 阿里百炼', ms:'ms: 魔搭', ncc:'ncc: NCC 云社区', scnet:'scnet: 超算互联网', zhipu:'zhipu: 智谱 GLM', qianfan:'qianfan: 百度千帆', volc:'volc: 火山方舟', hunyuan:'hunyuan: 腾讯混元', xh:'xh: 讯飞星火', moonshot:'moonshot: Kimi', minimax:'minimax: MiniMax', deepseek:'deepseek: DeepSeek', cerebras:'cerebras: Cerebras', gemini:'gemini: Google AI Studio', cf:'cf: Cloudflare Workers AI', github:'github: GitHub Models', nvidia:'nvidia: NVIDIA NIM', or:'or: OpenRouter'};
+  const order=['cn','global','trae','loomy','sili','ali','ms','ncc','scnet','zhipu','qianfan','volc','hunyuan','xh','moonshot','minimax','deepseek','cerebras','gemini','cf','github','nvidia','or'];
   const rows=(USAGE.by_realm||[]).slice().sort((a,b)=>{
     const ia=order.indexOf(a.key), ib=order.indexOf(b.key);
     return (ia<0?99:ia)-(ib<0?99:ib);
@@ -515,19 +716,73 @@ function renderURealms(){
 }
 
 /* ---- 服务状态 ---- */
+/* 额度三档：daily 每天回血 / always 永久免费 / once 一次性。首页卡片按这个排序并打徽章。 */
+const TIER_RANK={daily:0,always:1,once:2};
+const TIER_BADGE={
+  daily:'<span class="tier daily" title="每天/每分钟自动恢复额度">⏱ 每日回血</span>',
+  always:'<span class="tier always" title="指定模型永久免费，不限日">♾ 永久免费</span>',
+  once:'<span class="tier once" title="代金券/新用户额度，用完即止">⏳ 一次性</span>'
+};
+function renderTierBar(n,onceCfg){
+  const bar=document.getElementById('tierbar'); if(!bar) return;
+  const sum=(n.daily||0)+(n.always||0);
+  const onceN=n.once||0, onceHidden=Math.max(0,onceN-(onceCfg||0));
+  bar.innerHTML='<div class="tb-h">云端通道按<b>能不能长期用</b>分三档 —— <b>'+sum+' 家可以长期白用</b>'
+    +((onceHidden>0)?'；另有 '+onceHidden+' 家一次性通道没配 key，已收起（想配再展开）':'')
+    +'。点一下看完整清单 →</div>'
+    +'<div class="tb-row">'
+    +'<div class="tb-chip" onclick="switchView(\'quota\')"><b style="color:#137a3c">'+(n.daily||0)+'</b><span>⏱ 每日回血</span><span style="color:var(--sub)">每天 0 点自动恢复 · 推荐当主力</span></div>'
+    +'<div class="tb-chip" onclick="switchView(\'quota\')"><b style="color:#1d4ed8">'+(n.always||0)+'</b><span>♾ 永久免费</span><span style="color:var(--sub)">指定模型不扣费 · 永远有</span></div>'
+    +'<div class="tb-chip" onclick="showOnce()"><b style="color:#8a94a6">'+onceN+'</b><span>⏳ 一次性</span><span style="color:var(--sub)">已配 '+(onceCfg||0)+' 家 · 未配 '+onceHidden+' 家已收起</span></div>'
+    +'</div>';
+}
+function showOnce(){ Q_ONCE_OPEN=true; switchView('quota'); renderQTiers(); }
 function renderStatus(){
-  const box=document.getElementById('cards'); box.innerHTML='';
-  const extBox=document.getElementById('cards-ext'); extBox.innerHTML='';
-  const gwOk=STATUS.gateway&&STATUS.gateway.ok, gwN=STATUS.gateway?STATUS.gateway.models.length:0;
-  const byId={}; for(const s of STATUS.services) byId[s.id]=s;
+  const pending=!STATUS||!STATUS.gateway;
+  const gwOk=!pending&&STATUS.gateway.ok, gwN=pending?0:STATUS.gateway.models.length;
+  const byId={}; for(const s of (pending?[]:STATUS.services)) byId[s.id]=s;
+  /* 额度分级统计（只统计云端通道；网关核心/本地反代不算额度）。
+     一次性通道：已配 key 的继续显示，没配的收起（用户不想被代金券类干扰）。 */
+  const tierCnt={daily:0,always:0,once:0};
+  let onceCfg=0;
+  for(const c of HUB.services){
+    if(!c.external||!c.tier) continue;
+    tierCnt[c.tier]=(tierCnt[c.tier]||0)+1;
+    if(c.tier==='once'){ const st=byId[c.id]; if(st&&!st.no_key) onceCfg++; }
+  }
+  renderTierBar(tierCnt,onceCfg);
+  const sustain=(tierCnt.daily||0)+(tierCnt.always||0);
+  const onceHidden=Math.max(0,(tierCnt.once||0)-onceCfg);
+  const tierSub='可持续 '+sustain+' 家（⏱'+(tierCnt.daily||0)+' ♾'+(tierCnt.always||0)+'）'
+    +'· ⏳一次性 已配 '+onceCfg+' / 收起 '+onceHidden;
+  /* 服务按用途分组：网关核心 / 本地反代 / 国内云端 / 国外云端。
+     分组只影响首页陈列，前缀和调用方式完全不变。 */
+  const GROUPS=[
+    {id:'core',title:'网关核心',sub:'统一入口 · 所有前缀都从这里出去'},
+    {id:'local',title:'本地反代（本机账号池）',sub:'走本机已登录账号，不消耗云端额度'},
+    {id:'cn',title:'国内云端（直连 · 不走代理）',sub:tierSub+' · 直连延迟低、不吃代理流量'},
+    {id:'intl',title:'国外云端（大多走代理）',sub:tierSub+' · 自动探测 Clash 端口，探不到直连多半超时'}
+  ];
+  const host=document.getElementById('status-groups'); host.innerHTML='';
+  const boxes={};
+  for(const g of GROUPS){
+    const wrap=document.createElement('div');
+    wrap.innerHTML=`<h3 class="sec">${g.title}<span class="secsub">${g.sub}</span></h3>`;
+    const row=document.createElement('div'); row.className='cardrow';
+    wrap.appendChild(row); host.appendChild(wrap); boxes[g.id]=row;
+  }
+  const grpOf=(cfg)=>boxes[cfg.group||'other']||boxes.core;
   // 模型数统一取网关聚合结果（/v1/models 已合并所有前缀），比各服务自报更接近"实际可调多少"
   const cntByPrefix={};
-  for(const mid of (STATUS.gateway&&STATUS.gateway.models)||[]){
+  for(const mid of ((!pending&&STATUS.gateway&&STATUS.gateway.models)||[])){
     const p=mid.indexOf(':')>=0?mid.split(':')[0]:'';
     cntByPrefix[p]=(cntByPrefix[p]||0)+1;
   }
-  for(const cfg of HUB.services){
-    if(cfg.external){ renderExt(extBox,cfg,byId[cfg.id]); continue; }
+  // 排序：每日回血 → 永久免费 → 一次性；同档内保持原顺序
+  const rk=x=>x.tier?(TIER_RANK[x.tier]||0):9;
+  const ordered=[...HUB.services].sort((a,b)=>rk(a)-rk(b));
+  for(const cfg of ordered){
+    if(cfg.external){ renderExt(grpOf(cfg),cfg,byId[cfg.id]); continue; }
     const id=cfg.id, isGw=id==='gateway';
     const s=byId[id];
     const ok=isGw?gwOk:(s?s.ok:false);
@@ -536,14 +791,14 @@ function renderStatus(){
     const vch=(MV&&MV.channels&&MV.channels[cfg.prefix])||null;
     const vN=isGw?(MV?MV.ok:null):(vch?(vch.models||[]).length:null);
     const modelTxt=(vN==null)?(models+' 个模型'):(vN+' 个已验证可调');
-    const err=isGw?(gwOk?'':(STATUS.gateway&&STATUS.gateway.error||'无响应')):(s?(s.error||''):'无响应');
+    const err=pending?'检测中…':(isGw?(gwOk?'':(STATUS.gateway&&STATUS.gateway.error||'无响应')):(s?(s.error||''):'无响应'));
     // 登录态：在线但池里没账号时标黄（"待登录"），避免看着像服务坏了
     const lg=(s&&s.login)?s.login:null;
     const needLogin=ok&&lg&&lg.state==='need_login';
-    const dotCls=!ok?'bad':(needLogin?'warn':'ok');
-    const stateTxt=!ok?('离线 · '+err)
+    const dotCls=pending?'':(!ok?'bad':(needLogin?'warn':'ok'));
+    const stateTxt=pending?err:(!ok?('离线 · '+err)
       :(needLogin?('在线 · '+(lg.detail||'待登录')+' · '+modelTxt+'待解锁')
-      :('在线 · '+modelTxt+(lg&&lg.state==='ready'?' · '+lg.detail:'')));
+      :('在线 · '+modelTxt+(lg&&lg.state==='ready'?' · '+lg.detail:''))));
     const card=document.createElement('div'); card.className='card click';
     card.innerHTML=`<div class="t"><span class="dot ${dotCls}"></span>${cfg.title}${isGw?' <span class="pill">统一入口</span>':''}</div>
       <div class="m">${stateTxt}</div>
@@ -556,14 +811,51 @@ function renderStatus(){
         else openPanel(id);
       };
     });
-    box.appendChild(card);
+    grpOf(cfg).appendChild(card);
   }
+  renderGroupHints(boxes);
 }
-/* 云端免费通道卡片：未填 key 灰点提示，点击打开控制台页 */
+/* 分组提示卡：只讲「怎么才能真正调通」，不放状态 */
+function renderGroupHints(boxes){
+  const tip=(html)=>{
+    const d=document.createElement('div');
+    d.className='card tipcard';
+    d.innerHTML=html;
+    return d;
+  };
+  boxes.intl.appendChild(tip(
+    '<div class="t">怎么让国外通道真能调</div>'+
+    '<div class="m" style="line-height:1.75">'+
+    '· <b>NVIDIA</b>：不是全部都要开通。本机实测这 5 个直连就能出字：'+
+    '<code>nvidia/nemotron-3.5-bolt-e4b</code>、<code>minimaxai/minimax-m3.1-flash</code>、'+
+    '<code>mistralai/mistral-large-4-1t-a52b</code>、<code>stepfun-ai/step-5-preview</code>、'+
+    '<code>nvidia/nemotron-3-nano-omni-30b-a3b-reasoning</code><br>'+
+    '  其余报 <code>404 Function not found</code> 的，要去 build.nvidia.com 打开该模型页点一次「Get API Key／开通」，开通后即可用 —— 点卡片进站点逐个开<br>'+
+    '· <b>Cerebras</b>：控制台确认 Free tier 已开启；先用 <code>llama3.3-70b</code> 验证，部分新模型仅付费可用<br>'+
+    '· <b>Google AI Studio</b>：兼容层是 <code>/v1beta/openai</code>（配置里 api_path 已写好，别删）；<code>gemini-2.5-flash</code> 免费额度最大<br>'+
+    '· <b>Cloudflare Workers AI</b>：base_url 里把 <code>ACCOUNT_ID</code> 换成账户 ID，token 勾 Workers AI 读权限；国内可直连<br>'+
+    '· <b>GitHub Models</b>：GitHub token 需要 <code>models:read</code> 权限，走代理；免费档 10 RPM / 50 RPD'+
+    '· <b>OpenRouter</b>：只有带 <code>:free</code> 后缀的模型免费，50 次/天。本机实测能出字的是 '+
+    '<code>nvidia/nemotron-3-ultra-550b-a55b:free</code>、<code>nvidia/nemotron-3-nano-omni-30b-a3b-reasoning:free</code>、'+
+    '<code>nvidia/nemotron-3.5-lightning:free</code>、<code>nvidia/nemotron-3.5-super-vl:free</code>'+
+    '</div>'));
+  boxes.cn.appendChild(tip(
+    '<div class="t">国内通道不用代理</div>'+
+    '<div class="m" style="line-height:1.75">'+
+    '· 长期能用的国内通道（魔搭 / NCC / 火山 / 智谱 / 千帆 / 混元 / 星火）全部直连，走代理反而更容易被风控<br>'+
+    '· 魔搭每天 200 魔粒（绑阿里云 +50），00:00 重置；魔粒用完会报 insufficient balance，去「🎁 免费额度」页看余额<br>'+
+    '· <b>NCC</b>：每天要<b>退出再重新登录一次</b> nccsec.cn 才发当天 50 积分（不登录当天就是 0，会报 <code>insufficient_quota</code>）；积分当日清零，不累计<br>'+
+    '· 各家的路径不一样（智谱 /api/paas/v4、千帆 /v2、火山 /api/v3、超算 /api/llm/v1），config 里已写好 api_path，别删'+
+    '</div>'));
+}
+/* 云端免费通道卡片：未填 key 灰点提示，点击打开控制台页。
+   一次性（代金券/新用户额度）：已配 key 的照常显示并标灰；没配的直接收起，不占版面。 */
 function renderExt(box,cfg,s){
-  const card=document.createElement('div'); card.className='card click';
+  const isOnce=cfg.tier==='once';
+  if(isOnce && !(s && !s.no_key)) return;
+  const card=document.createElement('div'); card.className='card click'+(isOnce?' dim':'');
   let st,dot;
-  if(!s) { dot='bad'; st='无响应'; }
+  if(!s) { dot=''; st=(!STATUS||!STATUS.gateway)?'检测中…':'无响应'; }
   else if(s.no_key){ dot=''; st='待填 key → 点卡片进控制台拿 key，回「Key 配置」页粘贴保存'; }
   else if(s.ok){
     const vch=(MV&&MV.channels&&MV.channels[cfg.prefix])||null;
@@ -572,8 +864,12 @@ function renderExt(box,cfg,s){
     st='已接通 · '+(vN==null?((s.models_n||0)+' 个候选'):(vN+' 个已验证可调'));
   }
   else { dot='bad'; st='不通 · '+(s.error||'未知'); }
-  card.innerHTML=`<div class="t"><span class="dot ${dot}"></span>${cfg.title} <span class="chip" style="margin-left:6px">${cfg.prefix}:</span></div>
-    <div class="m">${st}</div>`;
+  const badge=TIER_BADGE[cfg.tier]||'';
+  const signinTag=cfg.signin?'<span class="tier" style="background:#fff4e0;color:#b45309">要签到</span>':'';
+  const signinRow=cfg.signin_hint?'<div class="m" style="color:#b45309;font-size:11.5px;margin-top:4px">'+esc(cfg.signin_hint)+'</div>':'';
+  const quotaRow=cfg.quota?'<div class="m" style="color:#9aa4b2;font-size:11.5px;margin-top:2px">'+esc(cfg.quota)+'</div>':'';
+  card.innerHTML=`<div class="t"><span class="dot ${dot}"></span>${cfg.title}${badge}${signinTag}</div>
+    <div class="m"><span class="chip" style="margin-right:6px">${cfg.prefix}:</span>${st}</div>${quotaRow}${signinRow}`;
   card.onclick=()=>window.open(cfg.console,'_blank');
   box.appendChild(card);
 }
@@ -804,7 +1100,7 @@ function renderStats(){
   }
   const box=document.getElementById('svc-stats'); box.innerHTML='';
   for(const r of STATS.rows){
-    if(r.id==='gateway') continue;
+    if(r.id==='gateway'||r.external) continue;   // 云端通道不是旁路服务，状态在「服务状态/免费额度」页看
     const card=document.createElement('div'); card.className='card';
     let body;
     if(!r.ok) body='<div class="m">无数据 · '+(r.error||'服务离线')+'</div>';
@@ -814,6 +1110,41 @@ function renderStats(){
     card.innerHTML=`<div class="t"><span class="dot ${r.ok?'ok':'bad'}"></span>${r.title}</div><div style="display:flex;gap:22px;flex-wrap:wrap">${body}</div>`;
     box.appendChild(card);
   }
+  // 账号明细：昵称已在网关侧脱敏，这里只读展示，不提供改号入口
+  const ab=document.getElementById('gw-accts');
+  if(!ab) return;
+  if(!WBQ){
+    ab.innerHTML='<div class="note" style="margin:-6px 0 16px">账号明细加载中…</div>';
+    jget('/api/workbuddy/checkin').then(x=>{ WBQ=x; renderStats(); }).catch(()=>{});
+    return;
+  }
+  if(!WBQ.ok){
+    ab.innerHTML='<div class="note" style="margin:-6px 0 16px;color:#b45309">账号明细读取失败：'+esc(WBQ.error||'未知')+'</div>';
+    return;
+  }
+  const s=WBQ.summary||{}, accs=WBQ.accounts||[];
+  const warn=(s.expiring_7d||0)>0
+    ? '<div class="card" style="padding:12px 16px;margin-bottom:12px;border-left:3px solid #d97706">'
+      +'<b style="color:#b45309">积分到期提醒：</b>7 天内有 <b>'+fmt(s.expiring_7d)+'</b> 积分要过期（最早一批）。'
+      +'优先用快到期的号，别让它白过期。</div>'
+    : '<div class="note" style="margin:-4px 0 12px">7 天内没有积分到期，暂时不用担心。</div>';
+  const trs=accs.map(a=>{
+    const st=a.disabled?'<span style="color:#c0392b">禁用</span>'
+      :a.cooling?'<span style="color:#b45309">冷却</span>'
+      :a.paused?'<span style="color:#9aa4b2">暂停选号</span>'
+      :'<span style="color:#137a3c">正常</span>';
+    const ck=a.can_checkin?(a.checkin_done?'<span style="color:#137a3c">今日已签</span>':'<span style="color:#b45309">今日未签</span>')
+      :'<span style="color:#9aa4b2">不参与</span>';
+    return '<tr><td>'+esc(a.nickname||a.uid.slice(0,8))+'</td><td>'+esc(a.realm)+'</td>'
+      +'<td>'+fmt(a.credits)+'</td><td>'+ck+'</td><td>'+st+'</td>'
+      +'<td style="color:var(--sub)">'+esc((a.last_success||'').slice(0,16).replace('T',' '))+'</td></tr>';
+  }).join('');
+  ab.innerHTML=warn
+    +'<div class="tblwrap"><table><thead><tr><th style="width:160px">账号（网关已脱敏）</th><th style="width:80px">域</th>'
+    +'<th style="width:100px">积分</th><th style="width:110px">今日签到</th><th style="width:110px">状态</th><th>最近成功</th></tr></thead>'
+    +'<tbody>'+trs+'</tbody></table></div>'
+    +'<div class="note" style="margin:8px 0 18px">签到状态来自账号池本地记录（跨 0 点自动归零）；积分每 5 分钟由网关后台刷新。'
+    +'自动签到时间：<b>'+esc(WBQ.schedule||'09:00 / 21:00')+'</b>，需要补签去「免费额度」页点「一键全部签到」。</div>';
 }
 
 /* ---- 统一调用 ---- */
@@ -831,7 +1162,7 @@ function renderAccess(){
     `<div><span class="tagchip ${x.c}">${x.t}</span><div class="note" style="margin:0 0 6px">${x.d}</div>
      <div class="urlrow"><code id="pu${i}">${base}${x.p}</code><button class="copybtn" onclick="copyText(document.getElementById('pu${i}').textContent)">复制</button></div></div>`).join('');
   document.getElementById('key-mask').textContent=maskKey(key);
-  const prefixes=['cn:','global:','trae:','loomy:','sili:','ali:','ms:','nvidia:','or:'];
+  const prefixes=['cn:','global:','trae:','loomy:','sili:','ali:','ms:','ncc:','scnet:','zhipu:','qianfan:','volc:','hunyuan:','xh:','moonshot:','minimax:','deepseek:','cerebras:','gemini:','cf:','github:','nvidia:','or:'];
   document.getElementById('prefix-chips').innerHTML=prefixes.map(p=>`<span class="chip">${p}</span>`).join('');
   document.getElementById('call-snippet').textContent=
 `curl ${base}/v1/chat/completions \\
@@ -848,7 +1179,7 @@ function copyKey(){ copyText(HUB.gateway.api_key||''); }
    验证不自动跑：只有点「重新验证全部模型」按钮才会发请求，不点就只显示上次落盘的结果。 */
 let MV=null, MV_TIMER=null;
 const PREFIX_TITLE={cn:'wb2api CN 域', global:'wb2api Global 域'};
-const PREFIX_ORDER=['cn','global','trae','loomy','sili','ali','ms','nvidia','or'];
+const PREFIX_ORDER=['cn','global','trae','loomy','sili','ali','ms','ncc','scnet','zhipu','qianfan','volc','hunyuan','xh','moonshot','minimax','deepseek','cerebras','gemini','cf','github','nvidia','or'];
 function esc(s){ return String(s==null?'':s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c])); }
 
 function prefixTitle(p){
@@ -890,8 +1221,10 @@ function renderModels(){
   if(!Object.keys(chans).length && Object.keys(live).length) chans=live;
   const liveOk=Object.values(chans).reduce((a,c)=>a+((c.models||[]).length),0);
   if(tsEl){
+    const ageH=MV.ts?Math.floor((Date.now()/1000-MV.ts)/3600):-1;
     tsEl.textContent = MV.ts
-      ? '上次验证：'+new Date(MV.ts*1000).toLocaleString()+' · 可用 '+MV.ok+' / 目录 '+MV.catalog+' 个模型'
+      ? '上次验证：'+new Date(MV.ts*1000).toLocaleString()+'（'+ageH+' 小时前）· 可用 '+MV.ok+' / 目录 '+MV.catalog+' 个模型'
+        +(ageH>=12?' · 结果有点旧了，新填/换了 key 要点右边重新验证':'')
       : (MV.running?'首次验证进行中…（已完成 '+MV.done+'/'+MV.total+'）':'还没有验证结果');
   }
   const keys=Object.keys(chans).sort((a,b)=>{
@@ -933,6 +1266,34 @@ function renderModels(){
     card.querySelectorAll('.mprobe').forEach(b=>b.onclick=()=>startVerifyPrefix(b.dataset.p,b));
     box.appendChild(card);
   }
+  // 「没出现在上面」的通道单独列一张表：没配 key 的 / 配了 key 但还没验证的，
+  // 都写清楚原因和下一步，避免看到页面没更新却不知道为什么。
+  const host=box.parentElement;
+  let miss=document.getElementById('m-missing');
+  if(!miss){ miss=document.createElement('div'); miss.id='m-missing'; host.appendChild(miss); }
+  const rows=[];
+  const known=new Set(keys);
+  for(const svc of ((HUB&&HUB.services)||[])){
+    if(!svc.external) continue;
+    const p=svc.prefix||svc.id;
+    if(known.has(p)) continue;
+    const st=((STATUS&&STATUS.services)||[]).find(x=>x.id===svc.id)||{};
+    if(st.no_key){
+      rows.push('<tr><td><b>'+esc(svc.title)+'</b> <span class="chip">'+esc(p)+':</span></td>'
+        +'<td style="color:#b45309">网关里没填 key</td>'
+        +'<td><a href="javascript:void(0)" onclick="switchView(\'keys\')">去「Key 配置」填 →</a></td></tr>');
+    }else{
+      rows.push('<tr><td><b>'+esc(svc.title)+'</b> <span class="chip">'+esc(p)+':</span></td>'
+        +'<td style="color:#b45309">已配 key，但还没跑过验证</td>'
+        +'<td><button class="mini" onclick="startVerifyPrefix(\''+esc(p)+'\',this)">验证这条通道</button></td></tr>');
+    }
+  }
+  if(rows.length){
+    miss.innerHTML='<h3 class="sec" style="margin-top:22px">没出现在上面的通道（'+rows.length+' 家）'
+      +'<span class="secsub">模型页只列「实测能出字」的；这些要么没填 key，要么还没验证</span></h3>'
+      +'<div class="tblwrap"><table><thead><tr><th style="width:280px">通道</th><th style="width:220px">原因</th><th>下一步</th></tr></thead>'
+      +'<tbody>'+rows.join('')+'</tbody></table></div>';
+  } else if(miss) miss.innerHTML='';
   const uniEl=document.getElementById('uni-count');
   if(uniEl) uniEl.textContent='可用 '+(MV.ok||liveOk)+' 个模型 · '+keys.filter(p=>((chans[p]||{}).models||[]).length).length+' 条通道';
   const ub=document.getElementById('uni-base');

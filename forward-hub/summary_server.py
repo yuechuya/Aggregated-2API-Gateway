@@ -1,6 +1,7 @@
 # -*- coding: utf-8 -*-
 """forward-hub 汇总服务：把网关 + 旁路反代服务（trae/loomy）+ 云端免费通道
-（sili/ali/ms/nvidia/or，key 读自网关 config.json forward 段）
+（国内 sili/ali/ms/scnet/zhipu/qianfan/volc/hunyuan/xh/moonshot/minimax/deepseek，
+海外 cerebras/gemini/cf/github/nvidia/or，key 读自网关 config.json forward 段）
 的状态、面板、模型列表汇总到一个页面。怎么简单怎么来：FastAPI + httpx，无数据库。
 
 端点：
@@ -51,6 +52,24 @@ def _forward_cfg() -> dict:
     _fw_cache["until"] = now + 30.0
     _fw_cache["data"] = data
     return data
+
+
+def _gw_api_key() -> str:
+    """网关统一入口的 api_key（config.json 顶层）。用于给内嵌面板的请求补鉴权。"""
+    now = time.time()
+    if now < _gwkey_cache["until"]:
+        return _gwkey_cache["key"]
+    key = ""
+    try:
+        key = (json.load(open(GW_CONFIG, encoding="utf-8")).get("api_key") or "").strip()
+    except Exception:
+        key = ""
+    _gwkey_cache["until"] = now + 30.0
+    _gwkey_cache["key"] = key
+    return key
+
+
+_gwkey_cache = {"until": 0.0, "key": ""}
 
 
 app = FastAPI(docs_url=None, redoc_url=None)
@@ -118,14 +137,17 @@ def _probe_external(client: httpx.Client, svc: dict) -> dict:
     if not key:
         out["no_key"] = True
         return out
+    if "ACCOUNT_ID" in (svc.get("base") or ""):
+        out["error"] = "base_url 里的 ACCOUNT_ID 尚未替换"
+        return out
     headers = {"Authorization": "Bearer " + key}
     proxy = _fw_proxy(fw)
     try:
         if proxy:
-            with httpx.Client(proxy=proxy, timeout=12) as pclient:
+            with httpx.Client(proxy=proxy, timeout=6) as pclient:
                 r = pclient.get(svc["base"] + svc["probe"], headers=headers)
         else:
-            r = client.get(svc["base"] + svc["probe"], headers=headers, timeout=12)
+            r = client.get(svc["base"] + svc["probe"], headers=headers, timeout=6)
         if r.status_code == 200:
             out["ok"] = True
             try:
@@ -184,19 +206,45 @@ def _probe_service(client: httpx.Client, svc: dict) -> dict:
     return out
 
 
+_gw_models_cache = {"until": 0.0, "models": [], "busy": False}
+
+
+def _gw_models_bg():
+    """后台拉网关模型目录（20 个前缀可能要十几秒），不阻塞 /api/status。"""
+    if _gw_models_cache["busy"]:
+        return
+    _gw_models_cache["busy"] = True
+    try:
+        gw = CFG["gateway"]
+        headers = {}
+        if gw.get("api_key"):
+            headers["Authorization"] = "Bearer " + gw["api_key"]
+        with httpx.Client() as c:
+            r = c.get(gw["base"] + "/v1/models", headers=headers, timeout=60)
+            if r.status_code == 200:
+                _gw_models_cache["models"] = [m.get("id", "") for m in r.json().get("data", [])]
+                _gw_models_cache["until"] = time.time() + 300
+    except Exception:
+        pass
+    finally:
+        _gw_models_cache["busy"] = False
+
+
 def _gateway_models(client: httpx.Client) -> dict:
     gw = CFG["gateway"]
-    headers = {}
-    if gw.get("api_key"):
-        headers["Authorization"] = "Bearer " + gw["api_key"]
+    # 在线判定只看 /healthz（毫秒级）：模型目录由后台线程补，不拖首屏。
     try:
-        r = client.get(gw["base"] + "/v1/models", headers=headers, timeout=15)
-        if r.status_code == 200:
-            data = r.json().get("data", [])
-            return {"ok": True, "models": [m.get("id", "") for m in data]}
-        return {"ok": False, "error": f"HTTP {r.status_code}", "models": []}
+        h = client.get(gw["base"] + "/healthz", timeout=5)
+        if h.status_code != 200:
+            return {"ok": False, "error": f"HTTP {h.status_code}", "models": []}
     except Exception as e:
+        # healthz 不通时退回旧缓存，避免一次抖动就报离线
+        if _gw_models_cache["models"]:
+            return {"ok": True, "models": _gw_models_cache["models"]}
         return {"ok": False, "error": type(e).__name__, "models": []}
+    if time.time() >= _gw_models_cache["until"]:
+        threading.Thread(target=_gw_models_bg, daemon=True).start()
+    return {"ok": True, "models": _gw_models_cache["models"]}
 
 
 @app.get("/api/status")
@@ -206,10 +254,22 @@ def status():
         return JSONResponse(_cache["data"])
     out = {"ts": int(now), "services": [], "gateway": None}
     with httpx.Client() as client:
-        for svc in CFG["services"]:
-            out["services"].append(_probe_service(client, svc))
-        out["gateway"] = _gateway_models(client)
-    _cache["until"] = now + 10.0
+        # 并发探活：串行时任一海外通道超时都会把首屏拖到 10 秒以上（页面一片空白）
+        from concurrent.futures import ThreadPoolExecutor
+        with ThreadPoolExecutor(max_workers=8) as ex:
+            futs = [ex.submit(_probe_service, client, svc) for svc in CFG["services"]]
+            gwh = ex.submit(_gateway_models, client)
+            for svc, f in zip(CFG["services"], futs):
+                try:
+                    out["services"].append(f.result(timeout=20))
+                except Exception as e:
+                    out["services"].append({"id": svc["id"], "title": svc["title"],
+                                            "ok": False, "models": [], "error": "探活超时"})
+            try:
+                out["gateway"] = gwh.result(timeout=60)
+            except Exception:
+                out["gateway"] = None
+    _cache["until"] = now + 15.0
     _cache["data"] = out
     return JSONResponse(out)
 
@@ -228,9 +288,23 @@ PROBE_MODEL = {
     "loomy": "loomy:imodel/spark-x2.6",
     "sili": "sili:deepseek-ai/DeepSeek-V4.1-Flash",
     "ali": "ali:qwen-flash-2025-07-28",
-    "ms": "ms:deepseek-ai/DeepSeek-V4.1-Flash",
-    "or": "or:liquid/lfm-3-1.7b:free",
-    "nvidia": "nvidia:minimaxai/minimax-m3.1-flash",
+    "ms": "ms:deepseek-ai/DeepSeek-V4.1-Flash-1017",
+    "ncc": "ncc:cyber-model-1",
+    "or": "or:nvidia/nemotron-3-ultra-550b-a55b:free",
+    "nvidia": "nvidia:nvidia/nemotron-3.5-bolt-e4b",
+    "cerebras": "cerebras:llama3.3-70b",
+    "gemini": "gemini:gemini-2.5-flash",
+    "cf": "cf:@cf/meta/llama-3.3-70b-instruct-fp8-fast",
+    "scnet": "scnet:DeepSeek-R1-Distill-Qwen-7B",
+    "zhipu": "zhipu:glm-4-flash",
+    "qianfan": "qianfan:ernie-speed-8k",
+    "volc": "volc:doubao-lite-32k",
+    "hunyuan": "hunyuan:hunyuan-lite",
+    "xh": "xh:lite",
+    "moonshot": "moonshot:moonshot-v1-8k",
+    "minimax": "minimax:MiniMax-M2.5",
+    "deepseek": "deepseek:deepseek-chat",
+    "github": "github:openai/gpt-4.1-mini",
 }
 
 # 上游报错 → 一句人话 + 该怎么办（前端直接展示，省得用户对着英文乱猜）
@@ -970,7 +1044,9 @@ _PROXY_DROP = {
 # 网关的热应用清单不含 forward（装配期语义），所以保存后需重启网关进程一次；
 # 网关由 all2api 看门狗托管时会自动拉起，否则本接口自己 spawn 兜底。
 
-KEY_ORDER = ["sili", "ali", "ms", "nvidia", "or", "oc"]
+KEY_ORDER = ["ms", "ncc", "zhipu", "qianfan", "volc", "hunyuan", "xh",
+             "cerebras", "gemini", "cf", "github", "nvidia", "or",
+             "sili", "ali", "scnet", "moonshot", "minimax", "deepseek"]
 GW_DIR = os.path.dirname(GW_CONFIG)
 GW_EXE = os.path.join(GW_DIR, "Aggregated 2API Gateway.exe")
 
@@ -1193,7 +1269,10 @@ _METHODS = ["GET", "POST", "PUT", "PATCH", "DELETE", "HEAD", "OPTIONS"]
 
 @app.api_route("/panel/{path:path}", methods=_METHODS)
 async def gw_panel(path: str, request: Request):
-    return await _proxy_to(request, GW_BASE, "/panel/" + path, GW_BASE + "/panel/")
+    # 网关面板所有 /panel/api/* 都要鉴权；内嵌时前端还没走登录流程，
+    # 由代理补上网关 key，首屏就不会先吃一串 401 再重试。
+    return await _proxy_to(request, GW_BASE, "/panel/" + path, GW_BASE + "/panel/",
+                           auth_key=_gw_api_key())
 
 
 # trae 面板的所有接口都是绝对路径 /admin/api/*，这里把 /admin 整段反代给 :7867，
@@ -1260,6 +1339,177 @@ def free_quota_status():
 @app.post("/api/free-quota/checkin")
 def free_quota_checkin():
     return JSONResponse(free_quota.modelscope_checkin(_ms_token()))
+
+
+# ---------- WorkBuddy（wb2api 网关）账号池签到 ----------
+# 网关自带签到体系：cn 域账号每天 09:00 / 21:00 自动签（看门狗在跑就会执行），
+# 面板接口 /panel/api/accounts/{uid}/checkin 与 /panel/api/checkin_all 可手动补签。
+# 这里只做只读聚合 + 转发「全部签到」，不重复实现上游逻辑。
+_wb_cache = {"until": 0.0, "data": None}
+
+
+def _wb_schedule_hint() -> str:
+    try:
+        c = json.load(open(GW_CONFIG, encoding="utf-8"))
+        sch = c.get("schedule") or {}
+        if sch.get("checkin_enabled") is False:
+            return "自动签到已关闭（config.schedule.checkin_enabled=false）"
+        hrs = sch.get("checkin_hours") or [9, 21]
+        if not isinstance(hrs, list) or not hrs:
+            hrs = [9, 21]
+        return " / ".join("%02d:00" % int(h) for h in hrs)
+    except Exception:
+        return "09:00 / 21:00"
+
+
+def _wb_overview(force: bool = False) -> dict:
+    now = time.time()
+    if not force and _wb_cache["data"] is not None and now < _wb_cache["until"]:
+        return _wb_cache["data"]
+    gw = CFG["gateway"]
+    headers = {"Authorization": "Bearer " + gw["api_key"]} if gw.get("api_key") else {}
+    r = httpx.get(gw["base"].rstrip("/") + "/panel/api/overview",
+                  headers=headers, timeout=12)
+    r.raise_for_status()
+    d = r.json()
+    accts = [a for a in (d.get("accounts") or []) if isinstance(a, dict)]
+    out_accts = []
+    credits = credits_total = expiring = 0
+    signable = signed = 0
+    soon = now + 7 * 86400
+    for a in accts:
+        cr = int(a.get("credits") or 0)
+        ct = int(a.get("credits_total") or 0)
+        credits += cr
+        credits_total += ct
+        realm = (a.get("realm") or "cn").lower()
+        ent = bool(a.get("enterprise"))
+        disabled = bool(a.get("disabled"))
+        # 只有 cn 域的个人号有签到体系；global 域 / 企业号 / 已禁用号不参与统计
+        can = (realm != "global") and not ent and not disabled
+        if can:
+            signable += 1
+            if a.get("checkin_done"):
+                signed += 1
+        try:
+            exp = a.get("credits_earliest_expiry") or ""
+            if exp and not exp.startswith("0001-"):
+                from datetime import datetime
+                ts = datetime.fromisoformat(exp.replace("Z", "+00:00")).timestamp()
+                if now < ts <= soon:
+                    expiring += int(a.get("credits_earliest_remaining") or 0)
+        except Exception:
+            pass
+        out_accts.append({
+            "uid": a.get("uid", ""),
+            "nickname": a.get("nickname", ""),
+            "realm": realm,
+            "credits": cr,
+            "credits_total": ct,
+            "checkin_done": bool(a.get("checkin_done")),
+            "can_checkin": can,
+            "enterprise": ent,
+            "cooling": bool(a.get("cooling")),
+            "paused": bool(a.get("paused")),
+            "disabled": disabled,
+            "last_success": a.get("last_success") or "",
+        })
+    out_accts.sort(key=lambda x: (x["realm"], -x["credits"]))
+    data = {
+        "ok": True,
+        "ts": int(now),
+        "summary": {
+            "total": int(d.get("total") or len(accts)),
+            "healthy": int(d.get("healthy") or 0),
+            "cooling": int(d.get("cooling") or 0),
+            "disabled": int(d.get("disabled") or 0),
+            "paused": int(d.get("paused") or 0),
+            "signable": signable,
+            "signed": signed,
+            "credits": credits,
+            "credits_total": credits_total,
+            "expiring_7d": expiring,
+        },
+        "schedule": _wb_schedule_hint(),
+        "accounts": out_accts,
+    }
+    _wb_cache.update({"until": now + 15.0, "data": data})
+    return data
+
+
+@app.get("/api/workbuddy/checkin")
+def workbuddy_checkin_status(force: int = 0):
+    try:
+        return JSONResponse(_wb_overview(bool(force)))
+    except Exception as e:
+        return JSONResponse({"ok": False, "error": type(e).__name__ + ": " + str(e)[:160]},
+                            status_code=502)
+
+
+_ncc_cache = {"until": 0.0, "data": None}
+
+
+@app.get("/api/ncc/probe")
+def ncc_probe(force: int = 0):
+    """发一条最小请求，确认 NCC 今天的 50 积分到没到（1 次调用只花几十个 token）。
+    结果缓存 10 分钟，页面刷新/多人打开不会反复打上游。"""
+    now = time.time()
+    if not force and _ncc_cache["data"] is not None and now < _ncc_cache["until"]:
+        return JSONResponse(_ncc_cache["data"])
+    fw = _forward_cfg().get("ncc") or {}
+    key = _fw_key(fw)
+    if not key:
+        return JSONResponse({"ok": False, "error": "网关 config.json 的 forward.ncc.api_key 没填"})
+    base = (fw.get("base_url") or "https://ai.nccsec.cn").rstrip("/")
+    model = fw.get("probe_model") or "cyber-model-1"
+    try:
+        r = httpx.post(base + "/v1/chat/completions",
+                       headers={"Authorization": "Bearer " + key,
+                                "Content-Type": "application/json"},
+                       json={"model": model,
+                             "messages": [{"role": "user", "content": "只回复两个字：可用"}],
+                             "max_tokens": 48, "stream": False},
+                       timeout=75)
+        try:
+            d = r.json()
+        except Exception:
+            d = {}
+        if r.status_code == 200 and d.get("choices"):
+            txt = ((d["choices"][0].get("message") or {}).get("content") or "").strip()
+            data = {"ok": True, "model": model, "reply": txt[:40], "ts": int(time.time())}
+            _ncc_cache.update({"until": now + 600.0, "data": data})
+            return JSONResponse(data)
+        e = d.get("error") or {}
+        msg = (e.get("message") if isinstance(e, dict) else str(e)) or (r.text or "")[:200]
+        low = str(msg).lower()
+        if r.status_code == 402 or "insufficient" in low:
+            msg = "今天的 50 积分还没到账：去 nccsec.cn 退出再重新登录一次"
+        elif r.status_code in (401, 403):
+            msg = "key 失效或被拒（HTTP %d）" % r.status_code
+        data = {"ok": False, "model": model, "error": str(msg)[:160],
+                "code": r.status_code, "ts": int(time.time())}
+        _ncc_cache.update({"until": now + 120.0, "data": data})
+        return JSONResponse(data)
+    except Exception as e:
+        return JSONResponse({"ok": False, "model": model,
+                             "error": type(e).__name__ + ": " + str(e)[:120]})
+
+
+@app.post("/api/workbuddy/checkin")
+def workbuddy_checkin_all():
+    """触发网关全量签到（异步）。签到结果回面板/本页刷新可见。"""
+    gw = CFG["gateway"]
+    headers = {"Authorization": "Bearer " + gw["api_key"]} if gw.get("api_key") else {}
+    try:
+        r = httpx.post(gw["base"].rstrip("/") + "/panel/api/checkin_all",
+                       headers=headers, timeout=15)
+        r.raise_for_status()
+        _wb_cache["until"] = 0.0
+        return JSONResponse({"ok": True, "started": True,
+                             "hint": "已在后台开始签到，约 5~20 秒后点「刷新」看结果"})
+    except Exception as e:
+        return JSONResponse({"ok": False, "error": type(e).__name__ + ": " + str(e)[:160]},
+                            status_code=502)
 
 
 def _start_free_quota_jobs():

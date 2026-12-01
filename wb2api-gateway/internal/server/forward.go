@@ -45,6 +45,13 @@ type ForwardTarget struct {
 	// PathPrefix URL 路径密钥前缀（chat2api 的 API_PREFIX 模式）：非空时出站路径
 	// 变为 "/<path_prefix>/v1/..."。适合用路径段做鉴权的服务；普通 Bearer 服务留空。
 	PathPrefix string
+	// APIPath OpenAI 兼容段的路径（默认 "/v1"）。用于非标兼容端点：
+	// Google AI Studio 是 "/v1beta/openai"，Cloudflare Workers AI 用 "/v1"（base 到 /ai）。
+	APIPath string
+	// UserAgent 出站 User-Agent；空 = 交给 Go 默认（Go-http-client/1.1）。
+	// 有些上游（OpenCode Zen 走 Cloudflare）会对非客户端 UA 直接回 403 1010，
+	// 这时把这里写成官方客户端的 UA 即可稳定通过。
+	UserAgent string
 	// Client 出站 HTTP 客户端；SSE 场景不得设整体 Timeout（流由请求 ctx 生命周期控制）。
 	// 配置了 proxy 的目标在装配期（main.go）持有带代理 Transport 的专属 Client。
 	Client *http.Client
@@ -52,12 +59,13 @@ type ForwardTarget struct {
 
 // ResolveAPIKey 返回出站 Authorization 用的 key。
 //
-// 静态 APIKey 优先于文件；APIKeyFile 非空时按 (path, mtime, size) 缓存解析结果，
+// 手填的 api_key 优先：写了就用写的，不再被文件里的旧 key 盖掉。
+// api_key 为空时才读 api_key_file，并按 (path, mtime, size) 缓存解析结果，
 // 文件变了立即重读——opencode 这类客户端把 key 写在 ~/.local/share/opencode/auth.json，
 // 用户在客户端重新登录后网关不用重启也能用上新 key。
 func (t *ForwardTarget) ResolveAPIKey() string {
 	static := strings.TrimSpace(t.APIKey)
-	if t.APIKeyFile == "" {
+	if t.APIKeyFile == "" || static != "" {
 		return static
 	}
 	p := expandHome(t.APIKeyFile)
@@ -146,6 +154,23 @@ func joinForwardPath(t *ForwardTarget, path string) string {
 	return base + path
 }
 
+// apiBase 返回 OpenAI 兼容段前缀（默认 /v1，可被 config.forward.<prefix>.api_path 覆盖）。
+// 配成 "/" 表示兼容段直接在 base 根上（如 GitHub Models 的 /inference/chat/completions）。
+func apiBase(t *ForwardTarget) string {
+	p := strings.TrimSpace(t.APIPath)
+	if p == "" {
+		return "/v1"
+	}
+	if p == "/" {
+		return ""
+	}
+	p = strings.TrimRight(p, "/")
+	if !strings.HasPrefix(p, "/") {
+		p = "/" + p
+	}
+	return p
+}
+
 // forwardModelName 解析 "<prefix>:<bare>"；前缀在转发表中时返回 (target, bare, true)。
 // 前缀匹配全表精确键（大小写敏感，与 cn:/global: 同风格）。
 func (h *Handler) forwardModelName(model string) (*ForwardTarget, string, bool) {
@@ -199,7 +224,7 @@ func (h *Handler) forwardChat(w http.ResponseWriter, r *http.Request, body []byt
 		return
 	}
 
-	target := joinForwardPath(t, "/v1/chat/completions")
+	target := joinForwardPath(t, apiBase(t)+"/chat/completions")
 	ctx, cancel := context.WithCancel(r.Context())
 	defer cancel()
 	req, err := http.NewRequestWithContext(ctx, http.MethodPost, target, bytes.NewReader(out))
@@ -209,6 +234,9 @@ func (h *Handler) forwardChat(w http.ResponseWriter, r *http.Request, body []byt
 	}
 	req.Header.Set("Content-Type", "application/json")
 	req.Header.Set("Accept", r.Header.Get("Accept"))
+	if t.UserAgent != "" {
+		req.Header.Set("User-Agent", t.UserAgent)
+	}
 	if k := t.ResolveAPIKey(); k != "" {
 		req.Header.Set("Authorization", "Bearer "+k)
 	}
@@ -417,7 +445,7 @@ func (h *Handler) forwardModelIDs(ctx context.Context, prefix string) []string {
 }
 
 func (h *Handler) fetchForwardModels(ctx context.Context, prefix string, t *ForwardTarget) ([]string, error) {
-	target := joinForwardPath(t, "/v1/models")
+	target := joinForwardPath(t, apiBase(t)+"/models")
 	do := func(withAuth bool) (*http.Response, error) {
 		req, err := http.NewRequestWithContext(ctx, http.MethodGet, target, nil)
 		if err != nil {
@@ -427,6 +455,9 @@ func (h *Handler) fetchForwardModels(ctx context.Context, prefix string, t *Forw
 			if k := t.ResolveAPIKey(); k != "" {
 				req.Header.Set("Authorization", "Bearer "+k)
 			}
+		}
+		if t.UserAgent != "" {
+			req.Header.Set("User-Agent", t.UserAgent)
 		}
 		var transport http.RoundTripper
 		if t.Client != nil {

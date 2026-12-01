@@ -242,6 +242,12 @@ type Config struct {
 		APIKeyJSONPath string `json:"api_key_json_path"`
 		// PathPrefix URL 路径密钥前缀（chat2api 的 API_PREFIX 模式）；空 = 不用。
 		PathPrefix string `json:"path_prefix"`
+		// APIPath OpenAI 兼容段路径，默认 "/v1"。非标端点用：Gemini 填
+		// "/v1beta/openai"，Cloudflare Workers AI 保持默认（base_url 到 /ai）。
+		APIPath string `json:"api_path"`
+		// UserAgent 出站 User-Agent；空 = Go 默认。Cloudflare 前置的上游
+		// （如 OpenCode Zen）对默认 UA 会回 403 1010，填官方客户端 UA 即可。
+		UserAgent string `json:"user_agent"`
 		// Proxy 本目标的专属出站代理（如 http://127.0.0.1:7890、socks5://...）；
 		// 空 = 直连。只影响该前缀，不碰系统代理环境，国内目标不受影响。
 		Proxy string `json:"proxy"`
