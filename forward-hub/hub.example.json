@@ -81,6 +81,16 @@
       "console": "https://openrouter.ai/settings/keys",
       "api_key": "",
       "external": true
+    },
+    {
+      "id": "oc",
+      "title": "OpenCode Zen",
+      "prefix": "oc",
+      "base": "https://opencode.ai/zen/v1",
+      "probe": "/models",
+      "console": "https://opencode.ai/auth",
+      "api_key": "",
+      "external": true
     }
   ]
 }

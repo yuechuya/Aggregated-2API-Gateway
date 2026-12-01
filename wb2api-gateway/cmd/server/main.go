@@ -10,11 +10,13 @@ import (
 	"io"
 	"io/fs"
 	"log"
+	"net"
 	"net/http"
 	"net/url"
 	"os"
 	"os/signal"
 	"path/filepath"
+	"strings"
 	"syscall"
 	"time"
 
@@ -38,6 +40,37 @@ const appVersion = "1.0.0-gateway"
 // usagePathFor 由 state 文件路径推出用量文件路径：同目录、文件名 usage.json。
 // 这样 config 里改 state_file 时用量数据跟着走，不需要额外配置项。
 func usagePathFor(stateFile string) string { return stateSibling(stateFile, "usage.json") }
+
+// forwardProxyCandidates 本机常见代理客户端混合端口（Clash Verge Rev / CFW / v2rayN / mihomo）。
+var forwardProxyCandidates = []string{"127.0.0.1:7897", "127.0.0.1:7890", "127.0.0.1:7891",
+	"127.0.0.1:10808", "127.0.0.1:1080", "127.0.0.1:20171"}
+
+// resolveForwardProxy 解析 forward.proxy：
+//   - "auto"：探测本机代理端口，取第一个可连通的；一个都不通返回空（直连）。
+//   - 其它非空值：原样返回（显式指定优先）。
+//   - 空：直连。
+//
+// 只作用于配置了 proxy 的目标前缀，不写系统代理、不碰其他通道。
+func resolveForwardProxy(raw string) string {
+	raw = strings.TrimSpace(raw)
+	if raw == "" {
+		return ""
+	}
+	if !strings.EqualFold(raw, "auto") {
+		return raw
+	}
+	if v := strings.TrimSpace(os.Getenv("ALL2API_HTTP_PROXY")); v != "" {
+		return v
+	}
+	for _, addr := range forwardProxyCandidates {
+		c, err := net.DialTimeout("tcp", addr, 250*time.Millisecond)
+		if err == nil {
+			_ = c.Close()
+			return "http://" + addr
+		}
+	}
+	return ""
+}
 
 // stateSibling 返回与 state 文件同目录的指定文件名路径（相对路径场景回落当前目录）。
 // usage.json（用量记录）与 output_probes.json（模型上限探测）共用本规则。
@@ -319,12 +352,17 @@ func main() {
 			}
 			m := make(map[string]*server.ForwardTarget, len(cfg.Forward))
 			for name, tgt := range cfg.Forward {
-				ft := &server.ForwardTarget{Prefix: name, BaseURL: tgt.BaseURL, APIKey: tgt.APIKey, PathPrefix: tgt.PathPrefix}
+				ft := &server.ForwardTarget{Prefix: name, BaseURL: tgt.BaseURL, APIKey: tgt.APIKey,
+					APIKeyFile: tgt.APIKeyFile, APIKeyJSONPath: tgt.APIKeyJSONPath, PathPrefix: tgt.PathPrefix}
 				// 按前缀专属代理：只代理该目标的出站请求，不影响其他前缀/系统环境。
-				if tgt.Proxy != "" {
-					u, perr := url.Parse(tgt.Proxy)
+				// proxy=auto：启动期探测本机 Clash/mihomo 的混合端口（7897 优先），
+				// 哪个活着用哪个；都没开则直连（NVIDIA/OpenRouter 直连不通时返回明确错误）。
+				proxy := resolveForwardProxy(tgt.Proxy)
+				if proxy != "" {
+					u, perr := url.Parse(proxy)
 					if perr == nil && u.Scheme != "" && u.Host != "" {
 						ft.Client = &http.Client{Transport: &http.Transport{Proxy: http.ProxyURL(u)}}
+						log.Printf("forward[%s]: proxy=%s", name, proxy)
 					}
 				}
 				m[name] = ft

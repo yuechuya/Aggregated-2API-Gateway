@@ -150,14 +150,20 @@
     "nvidia": {
       "base_url": "https://integrate.api.nvidia.com",
       "api_key": "",
-      "note": "NVIDIA NIM 免费额度  key: build.nvidia.com 获取 API Key",
-      "proxy": "http://127.0.0.1:7890"
+      "note": "NVIDIA NIM 免费额度  key: build.nvidia.com 获取 API Key（proxy=auto：启动时自动探测本机 Clash 端口，探不到则直连；只影响本前缀）",
+      "proxy": "auto"
     },
     "or": {
       "base_url": "https://openrouter.ai/api",
       "api_key": "",
-      "note": "OpenRouter 免费档  key: openrouter.ai/settings/keys  只能调 :free 后缀模型，50次/天",
-      "proxy": "http://127.0.0.1:7890"
+      "note": "OpenRouter 免费档  key: openrouter.ai/settings/keys  只能调 :free 后缀模型，50次/天（proxy=auto：启动时自动探测本机 Clash 端口，探不到则直连；只影响本前缀）",
+      "proxy": "auto"
+    },
+    "oc": {
+      "base_url": "https://opencode.ai/zen",
+      "api_key_file": "~/.local/share/opencode/auth.json",
+      "api_key_json_path": "opencode.key",
+      "note": "OpenCode Zen 免费模型（big-pickle / mimo-v2.5-free / nemotron-3-ultra-free 等）；key 自动从本机 opencode 登录态读取，无需手填"
     }
   }
 }

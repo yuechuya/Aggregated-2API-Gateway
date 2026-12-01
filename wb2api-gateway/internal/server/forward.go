@@ -18,6 +18,8 @@ import (
 	"encoding/json"
 	"io"
 	"net/http"
+	"os"
+	"path/filepath"
 	"sort"
 	"strings"
 	"sync"
@@ -34,12 +36,105 @@ type ForwardTarget struct {
 	BaseURL string
 	// APIKey 服务的 API key；空 = 不带 Authorization（服务未设 key 时）。
 	APIKey string
+	// APIKeyFile 从文件动态读 key（如 opencode 的 auth.json）。非空时优先于 APIKey：
+	// 每次出站读一次（带 mtime 缓存），用户在上游客户端重新登录后网关无需重启。
+	APIKeyFile string
+	// APIKeyJSONPath APIKeyFile 是 JSON 时的取值路径，点号分隔（如 "opencode.key"）；
+	// 空 = 整个文件内容（去首尾空白）就是 key。
+	APIKeyJSONPath string
 	// PathPrefix URL 路径密钥前缀（chat2api 的 API_PREFIX 模式）：非空时出站路径
 	// 变为 "/<path_prefix>/v1/..."。适合用路径段做鉴权的服务；普通 Bearer 服务留空。
 	PathPrefix string
 	// Client 出站 HTTP 客户端；SSE 场景不得设整体 Timeout（流由请求 ctx 生命周期控制）。
 	// 配置了 proxy 的目标在装配期（main.go）持有带代理 Transport 的专属 Client。
 	Client *http.Client
+}
+
+// ResolveAPIKey 返回出站 Authorization 用的 key。
+//
+// 静态 APIKey 优先于文件；APIKeyFile 非空时按 (path, mtime, size) 缓存解析结果，
+// 文件变了立即重读——opencode 这类客户端把 key 写在 ~/.local/share/opencode/auth.json，
+// 用户在客户端重新登录后网关不用重启也能用上新 key。
+func (t *ForwardTarget) ResolveAPIKey() string {
+	static := strings.TrimSpace(t.APIKey)
+	if t.APIKeyFile == "" {
+		return static
+	}
+	p := expandHome(t.APIKeyFile)
+	st, err := os.Stat(p)
+	if err != nil {
+		return static
+	}
+	apiKeyCacheMu.Lock()
+	defer apiKeyCacheMu.Unlock()
+	if e, ok := apiKeyCache[p]; ok && e.mod.Equal(st.ModTime()) && e.size == st.Size() {
+		if e.key != "" {
+			return e.key
+		}
+		return static
+	}
+	key := readKeyFromFile(p, t.APIKeyJSONPath)
+	apiKeyCache[p] = apiKeyEntry{key: key, mod: st.ModTime(), size: st.Size()}
+	if key == "" {
+		return static
+	}
+	return key
+}
+
+type apiKeyEntry struct {
+	key  string
+	mod  time.Time
+	size int64
+}
+
+var (
+	apiKeyCacheMu sync.Mutex
+	apiKeyCache   = map[string]apiKeyEntry{}
+)
+
+// expandHome 展开 ~ 与 ~/ 前缀（Windows 下用 USERPROFILE）。
+func expandHome(p string) string {
+	p = strings.TrimSpace(p)
+	if p == "~" {
+		if h, err := os.UserHomeDir(); err == nil {
+			return h
+		}
+		return p
+	}
+	if strings.HasPrefix(p, "~/") || strings.HasPrefix(p, `~\`) {
+		if h, err := os.UserHomeDir(); err == nil {
+			return filepath.Join(h, p[2:])
+		}
+	}
+	return os.ExpandEnv(p)
+}
+
+// readKeyFromFile 读 key 文件；jsonPath 非空时按点号路径取字符串字段。
+func readKeyFromFile(p, jsonPath string) string {
+	raw, err := os.ReadFile(p)
+	if err != nil {
+		return ""
+	}
+	if jsonPath == "" {
+		return strings.TrimSpace(string(raw))
+	}
+	var v any
+	if json.Unmarshal(raw, &v) != nil {
+		return ""
+	}
+	cur := v
+	for _, seg := range strings.Split(jsonPath, ".") {
+		m, ok := cur.(map[string]any)
+		if !ok {
+			return ""
+		}
+		cur, ok = m[seg]
+		if !ok {
+			return ""
+		}
+	}
+	s, _ := cur.(string)
+	return strings.TrimSpace(s)
 }
 
 // joinForwardPath 拼 BaseURL + [PathPrefix] + path。
@@ -114,8 +209,8 @@ func (h *Handler) forwardChat(w http.ResponseWriter, r *http.Request, body []byt
 	}
 	req.Header.Set("Content-Type", "application/json")
 	req.Header.Set("Accept", r.Header.Get("Accept"))
-	if t.APIKey != "" {
-		req.Header.Set("Authorization", "Bearer "+t.APIKey)
+	if k := t.ResolveAPIKey(); k != "" {
+		req.Header.Set("Authorization", "Bearer "+k)
 	}
 
 	client := t.Client
@@ -323,21 +418,34 @@ func (h *Handler) forwardModelIDs(ctx context.Context, prefix string) []string {
 
 func (h *Handler) fetchForwardModels(ctx context.Context, prefix string, t *ForwardTarget) ([]string, error) {
 	target := joinForwardPath(t, "/v1/models")
-	req, err := http.NewRequestWithContext(ctx, http.MethodGet, target, nil)
+	do := func(withAuth bool) (*http.Response, error) {
+		req, err := http.NewRequestWithContext(ctx, http.MethodGet, target, nil)
+		if err != nil {
+			return nil, err
+		}
+		if withAuth {
+			if k := t.ResolveAPIKey(); k != "" {
+				req.Header.Set("Authorization", "Bearer "+k)
+			}
+		}
+		var transport http.RoundTripper
+		if t.Client != nil {
+			transport = t.Client.Transport
+		}
+		client := &http.Client{Timeout: 10 * time.Second, Transport: transport}
+		return client.Do(req)
+	}
+	resp, err := do(true)
 	if err != nil {
 		return nil, err
 	}
-	if t.APIKey != "" {
-		req.Header.Set("Authorization", "Bearer "+t.APIKey)
-	}
-	var transport http.RoundTripper
-	if t.Client != nil {
-		transport = t.Client.Transport
-	}
-	client := &http.Client{Timeout: 10 * time.Second, Transport: transport}
-	resp, err := client.Do(req)
-	if err != nil {
-		return nil, err
+	// 有些服务（OpenCode Zen）的模型目录匿名可读、但带**过期** key 反而 401——
+	// 带 key 被拒时退回匿名再试一次。只作用于只读的模型列表，不影响推理鉴权。
+	if resp.StatusCode == http.StatusUnauthorized && t.ResolveAPIKey() != "" {
+		resp.Body.Close()
+		if resp, err = do(false); err != nil {
+			return nil, err
+		}
 	}
 	defer resp.Body.Close()
 	if resp.StatusCode != http.StatusOK {

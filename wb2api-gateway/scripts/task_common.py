@@ -10,6 +10,7 @@
   - accept : POST /v2/activity/growth/tasks/accept  {"task_codes":[code]}
   - claim  : POST /v2/activity/growth/tasks/reward/claim {"task_code":code}
 """
+from __future__ import annotations
 import json, os, time, glob, urllib.request, urllib.error
 
 AUTHS = "/root/workbuddy2api/auths"

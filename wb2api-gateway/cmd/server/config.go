@@ -235,8 +235,16 @@ type Config struct {
 		BaseURL string `json:"base_url"`
 		// APIKey 旁路服务的 API key（与服务侧配置保持一致）。
 		APIKey string `json:"api_key"`
+		// APIKeyFile 从文件动态读 key（如 opencode 的 auth.json）；非空时优先于 api_key。
+		// 支持 ~ 与 %ENV%，每次出站带 mtime 缓存读取，客户端重新登录后免重启。
+		APIKeyFile string `json:"api_key_file"`
+		// APIKeyJSONPath api_key_file 为 JSON 时的取值路径，点号分隔（如 "opencode.key"）。
+		APIKeyJSONPath string `json:"api_key_json_path"`
 		// PathPrefix URL 路径密钥前缀（chat2api 的 API_PREFIX 模式）；空 = 不用。
 		PathPrefix string `json:"path_prefix"`
+		// Proxy 本目标的专属出站代理（如 http://127.0.0.1:7890、socks5://...）；
+		// 空 = 直连。只影响该前缀，不碰系统代理环境，国内目标不受影响。
+		Proxy string `json:"proxy"`
 	} `json:"forward"`
 
 	// 解析后

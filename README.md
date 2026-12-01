@@ -2,7 +2,7 @@
 
 # 🛰️ Aggregated 2API Gateway
 
-**一个文件夹 = 完整的多模型 API 网关。双击启动，一个入口，9 个模型前缀。**
+**一个文件夹 = 完整的多模型 API 网关。双击启动，一个入口，10 个模型前缀。**
 
 [![Platform](https://img.shields.io/badge/platform-Windows%2010%2B-blue)](#开箱即用)
 [![License](https://img.shields.io/badge/license-MIT-green)](LICENSE)
@@ -27,7 +27,7 @@ Authorization: Bearer <网关 api_key>
 { "model": "cn:glm-5.3-flash", "messages": [...] }
 ```
 
-`model` 一律 `前缀:模型名`，9 个前缀对应 9 条通道，网关统一调度、统一鉴权、统一计费口径：
+`model` 一律 `前缀:模型名`，10 个前缀对应 10 条通道，网关统一调度、统一鉴权、统一计费口径：
 
 | 前缀 | 通道 | 类型 |
 |---|---|---|
@@ -35,10 +35,11 @@ Authorization: Bearer <网关 api_key>
 | `trae:` | TRAE SOLO 反代（Go） | 本地旁路 |
 | `loomy:` | 讯飞 Loomy 反代（Python） | 本地旁路 |
 | `sili:` `ali:` `ms:` | 硅基流动 / 阿里百炼 / 魔搭 | 云端免费 key |
-| `nvidia:` `or:` | NVIDIA NIM / OpenRouter 免费档 | 云端免费 key（走代理） |
+| `nvidia:` `or:` | NVIDIA NIM / OpenRouter 免费档 | 云端免费 key（**自动代理**：探到 Clash 就走，探不到直连） |
+| `oc:` | OpenCode Zen 免费模型 | 云端免费 key（**自动读本机 opencode 登录态**） |
 
 配套一个**汇总台**（`http://127.0.0.1:7871/`）：服务状态、账号池/积分总览、统一调用参数一键复制、
-合并日志、云端 key 网页直填、以及**模型实测验证页**——只列出「真发过 1 token 请求且能出字」的模型，看到即能用。
+合并日志、云端 key 网页直填、**每日免费额度页**（魔搭魔粒一键领取 + 每日 00:05 自动）、以及**模型实测验证页**——只列出「真发过 1 token 请求且能出字」的模型，看到即能用。
 
 ![汇总页](screenshots/hub-status-final.png)
 
@@ -68,7 +69,8 @@ setup.bat
 Loomy 与汇总台是纯 Python 源码直接跑。
 
 > 环境要求：Windows 10/11、[Python 3.9+](https://www.python.org/downloads/)（勾选 Add to PATH）。
-> 海外两条通道（nvidia/or）默认走 `127.0.0.1:7890` 代理，纯国内使用可忽略。
+> 海外两条通道（nvidia/or）用 `"proxy": "auto"`：启动时自动探测本机 Clash 端口（7897/7890/7891/10808…），
+> 探到就走、探不到就直连，**只影响这两条前缀**，不写系统代理、不影响其它通道。
 
 ---
 
@@ -162,7 +164,8 @@ trae 池里没账号：汇总页 → trae 面板 →「添加账号（TRAE 登�
 <details>
 <summary><b>nvidia:/or: 全部 502？</b></summary>
 
-这两家默认走 `127.0.0.1:7890` 代理：小猫没开，或节点不通。开了还 502 就换个节点。
+这两家用 `proxy: auto`：本机没探到 Clash（7897/7890/7891/10808/1080/20171 都不通）会直连，
+直连被墙就是 502。要么开 Clash，要么把 `proxy` 写成固定地址如 `http://127.0.0.1:7897`。
 </details>
 
 <details>

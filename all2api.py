@@ -10,7 +10,7 @@ all2api —— 全套服务并到同一个终端窗口里跑，输出带 [tag] �
 对外使用方式不变且唯一：
   API 入口 = http://127.0.0.1:7863（key 用网关自己的 api_key）
   模型前缀 = cn:/global: 原生 + trae:/loomy: 旁路
-           + sili:/ali:/ms:/nvidia:/or: 云端免费通道（forward 转发）
+           + sili:/ali:/ms:/nvidia:/or:/oc: 云端免费通道（forward 转发）
   （doubao 通道已移除：豆包反代必须常开 chromium 才能用，且上游频繁人机验证/超时，按需求下线）
 
 特性：
@@ -192,6 +192,84 @@ def port_in_use(port):
     return ok
 
 
+# ── 代理（只喂给 nvidia:/or: 这类国内直连不通的云端通道）────────────────────
+# 设计原则：不写系统代理、不开 TUN、不碰其他服务。只做两件事：
+#   1) 若本机代理客户端没开，尝试按候选路径拉起（Clash 系 / mihomo / v2rayN）；
+#   2) 探测混合端口，把 "http://127.0.0.1:<port>" 通过 ALL2API_HTTP_PROXY 交给网关；
+#      网关只对 config.forward 里 proxy="auto" 的前缀使用它（当前是 nvidia / or）。
+PROXY_PORTS = [7897, 7890, 7891, 10808, 1080, 20171]
+
+# 候选可执行文件：先看项目内，再看常见安装位置；找不到就用环境变量 ALL2API_CLASH_EXE 指定绝对路径
+CLASH_CANDIDATES = [
+    os.path.join(ROOT, "clash", "Clash for Windows.exe"),
+    os.path.join(ROOT, "Clash Verge.exe"),
+    os.path.expandvars(r"%LOCALAPPDATA%\Programs\clash-verge\Clash Verge.exe"),
+    os.path.expandvars(r"%LOCALAPPDATA%\Programs\Clash Verge\Clash Verge.exe"),
+    os.path.expandvars(r"%LOCALAPPDATA%\Programs\clash-verge-rev\Clash Verge.exe"),
+    r"C:\Program Files\Clash Verge\Clash Verge.exe",
+    r"C:\Program Files\clash-verge\Clash Verge.exe",
+    os.path.expandvars(r"%LOCALAPPDATA%\Programs\v2rayN\v2rayN.exe"),
+]
+
+
+def find_proxy_port():
+    """返回可连通的本机代理端口，没有则 None。"""
+    for port in PROXY_PORTS:
+        if port_in_use(port):
+            return port
+    return None
+
+
+def find_clash_exe():
+    env_exe = os.environ.get("ALL2API_CLASH_EXE", "").strip()
+    if env_exe and os.path.isfile(env_exe):
+        return env_exe
+    for p in CLASH_CANDIDATES:
+        if os.path.isfile(p):
+            return p
+    return None
+
+
+def ensure_proxy():
+    """确保本机代理在线，返回 "http://127.0.0.1:<port>" 或 ""（直连）。
+
+    - 已在运行：直接用，不动它（不抢用户的代理客户端）。
+    - 未运行但找到客户端：独立启动（不挂 Job Object——关掉本项目时用户的代理不会被一并杀掉），
+      最多等 20 秒端口就绪。
+    - 启动失败/找不到：返回空，网关对这些前缀走直连，其它通道完全不受影响。
+    """
+    port = find_proxy_port()
+    if port:
+        log("[proxy] 本机代理已在线：127.0.0.1:%d（仅 nvidia:/or: 使用）" % port)
+        return "http://127.0.0.1:%d" % port
+
+    exe = find_clash_exe()
+    if not exe:
+        log("[proxy] 未检测到代理端口，也没找到 Clash 客户端 -> nvidia:/or: 走直连（其它通道不受影响）")
+        return ""
+
+    log("[proxy] 正在启动代理客户端：%s" % exe)
+    try:
+        kwargs = {"cwd": os.path.dirname(exe)}
+        if os.name == "nt":
+            # DETACHED_PROCESS：脱离本终端与 Job Object，关掉项目后代理仍在
+            kwargs["creationflags"] = 0x00000008
+        subprocess.Popen([exe], **kwargs)
+    except OSError as e:
+        log("[proxy] 启动失败：%s -> nvidia:/or: 走直连" % e)
+        return ""
+
+    deadline = time.time() + 20
+    while time.time() < deadline:
+        port = find_proxy_port()
+        if port:
+            log("[proxy] 代理已就绪：127.0.0.1:%d（仅 nvidia:/or: 使用）" % port)
+            return "http://127.0.0.1:%d" % port
+        time.sleep(1)
+    log("[proxy] 等了 20 秒端口仍未就绪 -> nvidia:/or: 走直连")
+    return ""
+
+
 def pump(svc, stream):
     """子进程输出行 → 加 [tag] 前缀打印到本终端。"""
     tag = tag_of(svc)
@@ -339,9 +417,16 @@ def main():
     log("   服务     : gw(网关:7863) / trae / loomy / hub")
     log("   API 入口 : http://127.0.0.1:7863  + 网关自己的 api_key")
     log("   模型前缀 : cn:/global: 原生 + trae:/loomy: 旁路")
-    log("              + sili:/ali:/ms:/nvidia:/or: 云端")
+    log("              + sili:/ali:/ms:/nvidia:/or:/oc: 云端")
     log("   汇总页面 : http://127.0.0.1:7871/")
     log("=" * 62)
+
+    # 代理先就位再拉网关：网关启动时探测已存在的代理端口，只作用于 nvidia:/or:。
+    proxy_url = ensure_proxy()
+    if proxy_url:
+        for svc in SERVICES:
+            if svc["tag"] == "gw":
+                svc["env"]["ALL2API_HTTP_PROXY"] = proxy_url
 
     for svc in SERVICES:
         start_service(svc)

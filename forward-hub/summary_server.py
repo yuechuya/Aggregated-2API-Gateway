@@ -14,10 +14,12 @@
   POST /api/keys            保存某前缀的 key：原子写 config.json（留 .bak 备份）
   POST /api/keys/restart    重启网关进程使新 key 生效（看门狗自愈；无看门狗则自拉起）
 """
+from __future__ import annotations
 import asyncio
 import json
 import os
 import shutil
+import socket
 import subprocess
 import sys
 import threading
@@ -57,18 +59,67 @@ app = FastAPI(docs_url=None, redoc_url=None)
 _cache = {"until": 0.0, "data": None}
 
 
+PROXY_PORTS = (7897, 7890, 7891, 10808, 1080, 20171)
+
+
+def _fw_proxy(fw: dict) -> str:
+    """forward.proxy 解析：auto = 探测本机可用代理端口；其它原样；空 = 直连。"""
+    p = (fw.get("proxy") or "").strip()
+    if not p:
+        return ""
+    if p.lower() != "auto":
+        return p
+    for port in PROXY_PORTS:
+        s = socket.socket(socket.AF_INET, socket.SOCK_STREAM)
+        s.settimeout(0.25)
+        try:
+            if s.connect_ex(("127.0.0.1", port)) == 0:
+                return "http://127.0.0.1:%d" % port
+        finally:
+            s.close()
+    return ""
+
+
+def _fw_key(fw: dict, svc: dict = None) -> str:
+    """取某前缀的 key：api_key 优先，其次 api_key_file（如 opencode 的 auth.json）。"""
+    key = (fw.get("api_key") or "").strip()
+    if key:
+        return key
+    path = (fw.get("api_key_file") or "").strip()
+    if path:
+        path = os.path.expandvars(os.path.expanduser(path))
+        try:
+            raw = open(path, encoding="utf-8").read()
+        except OSError:
+            raw = ""
+        jpath = (fw.get("api_key_json_path") or "").strip()
+        if raw and jpath:
+            try:
+                cur = json.loads(raw)
+                for seg in jpath.split("."):
+                    cur = (cur or {}).get(seg)
+                key = (cur or "").strip() if isinstance(cur, str) else ""
+            except Exception:
+                key = ""
+        elif raw:
+            key = raw.strip()
+        if key:
+            return key
+    return ((svc or {}).get("api_key") or "").strip()
+
+
 def _probe_external(client: httpx.Client, svc: dict) -> dict:
     """云端免费通道：key/proxy 读自网关 config.json；未填 key 不出网直接报待配置。"""
     out = {"id": svc["id"], "title": svc["title"], "external": True,
            "prefix": svc.get("prefix", ""), "console": svc.get("console", ""),
            "ok": False, "models_n": 0, "no_key": False, "error": ""}
     fw = _forward_cfg().get(svc.get("prefix", ""), {})
-    key = fw.get("api_key", "") or svc.get("api_key", "")
+    key = _fw_key(fw, svc)
     if not key:
         out["no_key"] = True
         return out
     headers = {"Authorization": "Bearer " + key}
-    proxy = fw.get("proxy", "")
+    proxy = _fw_proxy(fw)
     try:
         if proxy:
             with httpx.Client(proxy=proxy, timeout=12) as pclient:
@@ -919,7 +970,7 @@ _PROXY_DROP = {
 # 网关的热应用清单不含 forward（装配期语义），所以保存后需重启网关进程一次；
 # 网关由 all2api 看门狗托管时会自动拉起，否则本接口自己 spawn 兜底。
 
-KEY_ORDER = ["sili", "ali", "ms", "nvidia", "or"]
+KEY_ORDER = ["sili", "ali", "ms", "nvidia", "or", "oc"]
 GW_DIR = os.path.dirname(GW_CONFIG)
 GW_EXE = os.path.join(GW_DIR, "Aggregated 2API Gateway.exe")
 
@@ -961,7 +1012,7 @@ def list_keys():
         if not isinstance(item, dict):
             continue
         ext = by_prefix.get(prefix, {})
-        key = item.get("api_key") or ""
+        key = _fw_key(item, ext)
         rows.append({
             "prefix": prefix,
             "title": ext.get("title", prefix),
@@ -1189,6 +1240,40 @@ def index():
 @app.get("/logo.jpg")
 def logo():
     return FileResponse(os.path.join(HERE, "logo.jpg"), media_type="image/jpeg")
+
+
+# ---------- 免费额度（魔搭每日 200 魔粒 / 其它平台） ----------
+# 魔搭没有签到按钮：调一次 login/info 就完成当日签领（幂等）。token 复用 forward.ms.api_key。
+import free_quota  # noqa: E402  (放在末尾，避免影响上面的路由定义顺序)
+
+
+def _ms_token() -> str:
+    return _fw_key(_forward_cfg().get("ms", {}))
+
+
+@app.get("/api/free-quota/status")
+def free_quota_status():
+    return JSONResponse({"ok": True, "modelscope": free_quota.modelscope_status(_ms_token()),
+                         "auto": free_quota.auto_state()})
+
+
+@app.post("/api/free-quota/checkin")
+def free_quota_checkin():
+    return JSONResponse(free_quota.modelscope_checkin(_ms_token()))
+
+
+def _start_free_quota_jobs():
+    """每天 00:05 自动领一次（幂等，失败不影响服务）。"""
+    try:
+        started = free_quota.start_daily(_ms_token, at="00:05",
+                                         log=lambda m: print(m, flush=True))
+        if started:
+            print("[free-quota] 魔搭每日自动领取已启用（00:05，幂等）", flush=True)
+    except Exception as e:
+        print("[free-quota] 自动领取启动失败：%s" % e, flush=True)
+
+
+_start_free_quota_jobs()
 
 
 if __name__ == "__main__":
