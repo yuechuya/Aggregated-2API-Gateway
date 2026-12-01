@@ -663,7 +663,8 @@ func (h *Handler) chatCompletions(w http.ResponseWriter, r *http.Request) {
 				lastErr = &upstream.Error{Kind: kind, Status: status, Msg: string(respBody)}
 				continue
 			default:
-				h.cfg.Pool.NoteError(acct.UID, h.cfg.ErrThreshold, h.cfg.ErrCooldown)
+				// 模型/服务级失败（如 4001 summary config、11102 service info not found）：
+				// 不计入账号错误计数——否则一次全量模型验证会累计到阈值，把整条通道冷却掉。
 				lastErr = &upstream.Error{Kind: kind, Status: status, Msg: string(respBody)}
 				continue
 			}
@@ -694,9 +695,11 @@ func (h *Handler) chatCompletions(w http.ResponseWriter, r *http.Request) {
 				lastErr = err
 				switch se.Kind() {
 				case upstream.ErrPlanLimit:
-					h.cfg.Pool.Cooldown(acct.UID, pool.CoolPlan, h.cfg.PlanCooldown, "plan 权益不足")
+					// 模型级（1005）：不冷却账号，直接轮转。否则全量验证会把通道打死。
+				case upstream.ErrSoftRate:
+					h.cfg.Pool.Cooldown(acct.UID, pool.CoolSoft, h.cfg.SoftCooldown, "429 rate limit")
 				default:
-					h.cfg.Pool.NoteError(acct.UID, h.cfg.ErrThreshold, h.cfg.ErrCooldown)
+					// 模型/服务级失败（4001 summary config 等）：不计入账号错误计数。
 				}
 				continue
 			}
@@ -716,12 +719,16 @@ func (h *Handler) chatCompletions(w http.ResponseWriter, r *http.Request) {
 		st.status = http.StatusOK
 		return
 	}
-	st.status = http.StatusServiceUnavailable
-	msg := "all accounts unavailable (cooling/disabled)"
 	if lastErr != nil {
-		msg += ": " + lastErr.Error()
+		// 有可用账号，但每个都被这条请求打回了（多为模型级错误，如 4001 summary config）：
+		// 必须把真实原因返回给调用方。旧实现统一回 503「all accounts unavailable」，
+		// 会让模型验证把「这个模型不可用」误判成「整条通道故障」而跳过剩余模型。
+		st.status = http.StatusBadGateway
+		writeOpenAIError(w, http.StatusBadGateway, "upstream_error", lastErr.Error())
+		return
 	}
-	writeOpenAIError(w, http.StatusServiceUnavailable, "no_healthy_account", msg)
+	st.status = http.StatusServiceUnavailable
+	writeOpenAIError(w, http.StatusServiceUnavailable, "no_healthy_account", "all accounts unavailable (cooling/disabled)")
 }
 
 // handleStreamError 流式响应中的上游业务错误 → pool 冷却状态机。
@@ -734,7 +741,8 @@ func (h *Handler) handleStreamError(uid string, se *upstream.SOLOStreamError) {
 	case upstream.ErrSoftRate:
 		h.cfg.Pool.Cooldown(uid, pool.CoolSoft, h.cfg.SoftCooldown, "429 rate limit")
 	default:
-		h.cfg.Pool.NoteError(uid, h.cfg.ErrThreshold, h.cfg.ErrCooldown)
+		// 流内业务错误多为模型级（4001 / 5xx），不计入账号错误计数，避免整条通道被冷却。
+		_ = uid
 	}
 }
 
