@@ -1223,7 +1223,7 @@ function renderModels(){
   if(tsEl){
     const ageH=MV.ts?Math.floor((Date.now()/1000-MV.ts)/3600):-1;
     tsEl.textContent = MV.ts
-      ? '上次验证：'+new Date(MV.ts*1000).toLocaleString()+'（'+ageH+' 小时前）· 可用 '+MV.ok+' / 目录 '+MV.catalog+' 个模型'
+      ? '上次验证：'+new Date(MV.ts*1000).toLocaleString()+'（'+ageH+' 小时前）· 可用 '+MV.ok+' / 目录 '+((STATUS&&STATUS.gateway&&STATUS.gateway.models&&STATUS.gateway.models.length)||MV.catalog)+' 个模型'
         +(ageH>=12?' · 结果有点旧了，新填/换了 key 要点右边重新验证':'')
       : (MV.running?'首次验证进行中…（已完成 '+MV.done+'/'+MV.total+'）':'还没有验证结果');
   }
