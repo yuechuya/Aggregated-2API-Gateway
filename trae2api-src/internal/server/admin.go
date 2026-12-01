@@ -3,6 +3,7 @@ package server
 
 import (
 	_ "embed"
+	"errors"
 	"net/http"
 	"sync"
 	"time"
@@ -137,8 +138,19 @@ func (h *Handler) adminCheckin(w http.ResponseWriter, r *http.Request) {
 			a.CheckinCredits = credits
 		default:
 			if cerr := h.cfg.Upstream.CheckinClaim(auth); cerr != nil {
-				a.Action = "error"
-				a.Detail = "claim: " + cerr.Error()
+				switch {
+				case errors.Is(cerr, upstream.ErrCheckinDeviceUsed):
+					// 同一设备今天已经签过别的账号：平台按设备计额度，不是故障
+					a.Action = "device_used"
+					a.Detail = cerr.Error()
+				case errors.Is(cerr, upstream.ErrCheckinDeviceInvalid):
+					// 账号里的设备号不是客户端真实注册号 → 页面引导去读本机设备号
+					a.Action = "device_invalid"
+					a.Detail = cerr.Error()
+				default:
+					a.Action = "error"
+					a.Detail = "claim: " + cerr.Error()
+				}
 			} else {
 				a.Action = "checked_in"
 				a.CheckedIn = true

@@ -109,6 +109,8 @@ func NewHandler(cfg Config) *Handler {
 	h.mux.HandleFunc("DELETE /admin/api/accounts/{uid}", h.withAdminAuth(h.adminDeleteAccount))
 	h.mux.HandleFunc("PATCH /admin/api/accounts/{uid}", h.withAdminAuth(h.adminPatchAccount))
 	h.mux.HandleFunc("POST /admin/api/accounts/{uid}/refresh", h.withAdminAuth(h.adminRefreshAccount))
+	h.mux.HandleFunc("GET /admin/api/device/local", h.adminLocalDevice)
+	h.mux.HandleFunc("POST /admin/api/accounts/{uid}/device", h.withAdminAuth(h.adminSetDevice))
 	h.mux.HandleFunc("GET /admin/api/accounts/{uid}/json", h.adminAccountJSON)
 	// Web 登录闭环
 	h.mux.HandleFunc("POST /admin/api/login", h.withAdminAuth(h.adminLoginStart))
@@ -638,7 +640,9 @@ func (h *Handler) chatCompletions(w http.ResponseWriter, r *http.Request) {
 			kind := upstream.Classify(status, string(respBody))
 			switch kind {
 			case upstream.ErrPlanLimit:
-				h.cfg.Pool.Cooldown(acct.UID, pool.CoolPlan, h.cfg.PlanCooldown, "plan 权益不足")
+				// 1005 是「该模型不在账号套餐内」（模型级），不是账号失效：
+				// 旧实现会把账号冷却 12h，结果一次全量模型验证就能把整条 trae 通道打死。
+				// 现在不冷却账号，只记下错误并尝试下一个账号（不同账号套餐可能不同）。
 				lastErr = &upstream.Error{Kind: kind, Status: status, Msg: string(respBody)}
 				if handled, _ := h.executeWorkRequest(w, r, body, configName, peek.Stream, sessionKey); handled {
 					st.status = http.StatusOK
@@ -725,7 +729,8 @@ func (h *Handler) chatCompletions(w http.ResponseWriter, r *http.Request) {
 func (h *Handler) handleStreamError(uid string, se *upstream.SOLOStreamError) {
 	switch se.Kind() {
 	case upstream.ErrPlanLimit:
-		h.cfg.Pool.Cooldown(uid, pool.CoolPlan, h.cfg.PlanCooldown, "plan 权益不足")
+		// 模型级限制（1005）：不冷却账号，避免一次全量验证把整条通道打死。
+		// 只记录日志，下一次请求照常尝试。
 	case upstream.ErrSoftRate:
 		h.cfg.Pool.Cooldown(uid, pool.CoolSoft, h.cfg.SoftCooldown, "429 rate limit")
 	default:

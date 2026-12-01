@@ -267,6 +267,7 @@ function renderAccounts(accts){
       + '<td><div class="row-actions">'
       + '<label class="toggle"><input type="checkbox" '+toggleChecked+' '+toggleDisabled+' onchange="toggleAcct(\''+esc(a.uid)+'\', this.checked)"><span class="slider"></span></label>'
       + '<button class="btn sm" onclick="refreshAcct(\''+esc(a.uid)+'\')">刷新token</button>'
+      + '<button class="btn sm" onclick="setDevice(\''+esc(a.uid)+'\')" title="签到要求真实注册设备号；一台设备一天只能签一个账号">设备号</button>'
       + '<button class="btn sm" onclick="showJSON(\''+esc(a.uid)+'\')">JSON</button>'
       + '<button class="btn sm danger" onclick="deleteAcct(\''+esc(a.uid)+'\')">删除</button>'
       + '</div></td>'
@@ -291,6 +292,29 @@ async function refreshAcct(uid){
   if(!r.ok){ const e = await r.json().catch(()=>({})); alert('刷新失败：'+apiErr(e)); }
   loadAccounts();
 }
+/* 设置签到设备号：读本机客户端已注册的设备号，写入该账号。
+   签到只认客户端真实注册的设备号（自造的号一律 9074）；额度按设备计。 */
+async function setDevice(uid){
+  let d;
+  try{
+    const r = await fetch('/admin/api/device/local', {cache:'no-store'});
+    d = await r.json();
+  }catch(e){ alert('读取本机设备号失败：'+e.message); return; }
+  if(!d.found){ alert(d.hint || '本机没找到 TRAE 客户端注册记录'); return; }
+  const ids = d.device_ids && d.device_ids.length ? d.device_ids : [d.device_id];
+  const val = prompt('本机检测到 '+ids.length+' 个已注册设备号：\n'+ids.join('\n')+
+    '\n\n填入要绑定给该账号的设备号（16 位数字）。\n注意：一台设备一天只能签一个账号。', ids[0]);
+  if(!val) return;
+  const r2 = await fetch('/admin/api/accounts/'+encodeURIComponent(uid)+'/device', {
+    method:'POST', headers:{'Content-Type':'application/json', ...authHeader()},
+    body: JSON.stringify({device_id: val.trim()})
+  });
+  const j = await r2.json().catch(()=>({}));
+  if(!r2.ok){ alert('设置失败：'+apiErr(j)); return; }
+  alert('已绑定设备号 '+j.device_id+'，现在可以签到了');
+  loadAccounts();
+}
+
 async function deleteAcct(uid){
   if(!confirm('确认删除账号 '+uid+'？将同时删除 auths 文件（不可逆）。')) return;
   const r = await fetch('/admin/api/accounts/'+encodeURIComponent(uid), {
@@ -457,9 +481,13 @@ async function doCheckin(){
     const newly = d.checked_in || 0, total = d.total || 0;
     const bad = (d.accounts||[]).filter(a=>a.action==='error');
     const already = (d.accounts||[]).filter(a=>a.action==='already').length;
+    const used = (d.accounts||[]).filter(a=>a.action==='device_used');
+    const invalid = (d.accounts||[]).filter(a=>a.action==='device_invalid');
     if(st){
-      st.className = bad.length ? 'login-status err' : 'login-status ok';
+      st.className = (bad.length||invalid.length) ? 'login-status err' : 'login-status ok';
       let msg = '签到完成：新签到 '+newly+' 个，已签到 '+already+' 个，共 '+total+' 个账号';
+      if(used.length) msg += '；设备今日已签 '+used.length+' 个（额度按设备计，一台设备一天只能签一个账号）';
+      if(invalid.length) msg += '；设备号无效 '+invalid.length+' 个 —— '+invalid.map(a=>(a.nickname||a.uid)).join('、')+'（点该账号行「设备号」读取本机真实设备号）';
       if(bad.length) msg += '；失败 '+bad.length+' 个 —— '+bad.map(a=>(a.nickname||a.uid)+'（'+(a.detail||'')+'）').join(' ; ');
       st.textContent = msg;
     }

@@ -5,6 +5,7 @@ package upstream
 import (
 	"bytes"
 	"encoding/json"
+	"errors"
 	"fmt"
 	"io"
 	"log"
@@ -341,11 +342,24 @@ func (c *Client) CheckinStatus(a *auth.Auth) (checkedIn bool, credits int64, ena
 	return resp.CheckedIn, resp.Credits, resp.Enable, nil
 }
 
+// 签到错误（上游错误码的真实语义，实测确认）：
+//
+//   - 9074「当前参与用户太多，请稍后再试」：文案有误导性，真实原因是 x-device-id
+//     不是 TRAE 客户端真实注册过的设备号（自造的 16 位数字一律 9074）。同一账号、
+//     同一时刻只改设备号即可签到成功，因此这不是可退避的限流。
+//   - 9095「当前设备今日已经签到」：签到额度按**设备**计、不按账号计。
+//     一台设备一天只能签一个账号，第二个账号必然 9095。
+var (
+	ErrCheckinDeviceInvalid = errors.New("设备号未通过校验：需要 TRAE 客户端真实注册的设备号（X-Device-Id），自造号码一律被拒")
+	ErrCheckinDeviceUsed    = errors.New("该设备今日已签到：签到额度按设备计，一台设备一天只能签一个账号")
+)
+
 // CheckinClaim 执行签到。
-// 上游 9074「当前参与用户太多，请稍后再试」是瞬时限流，自动退避重试（2s/5s/10s）。
+// 9074 只做有限重试（真瞬时限流仍可能存在），随后返回可读的 ErrCheckinDeviceInvalid；
+// 9095 直接返回 ErrCheckinDeviceUsed，不再重试。
 func (c *Client) CheckinClaim(a *auth.Auth) error {
-	const maxAttempts = 4
-	backoff := []time.Duration{2 * time.Second, 5 * time.Second, 10 * time.Second}
+	const maxAttempts = 3
+	backoff := []time.Duration{2 * time.Second, 5 * time.Second}
 	var lastErr error
 	for attempt := 0; attempt < maxAttempts; attempt++ {
 		if attempt > 0 {
@@ -367,12 +381,16 @@ func (c *Client) CheckinClaim(a *auth.Auth) error {
 			Message string `json:"message"`
 		}
 		if err := json.Unmarshal(data, &resp); err == nil && resp.Code != 0 {
-			lastErr = fmt.Errorf("%d %s", resp.Code, resp.Message)
-			if resp.Code == 9074 { // 上游限流，退避后重试
-				log.Printf("checkin claim attempt %d: 9074 throttled, retrying", attempt+1)
+			switch resp.Code {
+			case 9095: // 设备今日已签到：重试无意义
+				return ErrCheckinDeviceUsed
+			case 9074: // 设备校验/瞬时限流：有限重试后给出可读原因
+				lastErr = ErrCheckinDeviceInvalid
+				log.Printf("checkin claim attempt %d: 9074 (device check failed), retrying", attempt+1)
 				continue
+			default:
+				return fmt.Errorf("%d %s", resp.Code, resp.Message)
 			}
-			return lastErr
 		}
 		return nil
 	}
