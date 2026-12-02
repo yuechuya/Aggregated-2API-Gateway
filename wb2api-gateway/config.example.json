@@ -160,21 +160,12 @@
       "api_key": "",
       "note": "OpenRouter 免费档  key: openrouter.ai/settings/keys  只能调 :free 后缀模型，50次/天"
     },
-    "cerebras": {
-      "base_url": "https://api.cerebras.ai",
-      "proxy": "auto",
-      "api_key": "",
-      "note": "Cerebras 免费档 约100万 tokens/天（30 次/分）；key: cloud.cerebras.ai -> API Keys；必须走国外代理"
-    },
-    "gemini": {
-      "base_url": "https://generativelanguage.googleapis.com",
-      "api_path": "/v1beta/openai",
-      "proxy": "auto",
-      "api_key": "",
-      "note": "Google AI Studio 免费档（Gemini Flash 每天数百次，太平洋时间 0 点重置）；key: aistudio.google.com/apikey；走 OpenAI 兼容层 /v1beta/openai；必须走国外代理"
-    },
     "cf": {
       "base_url": "https://api.cloudflare.com/client/v4/accounts/ACCOUNT_ID/ai",
+      "models": [
+        "@cf/meta/llama-3.3-70b-instruct-fp8-fast",
+        "@cf/meta/llama-3.1-8b-instruct"
+      ],
       "api_key": "",
       "note": "Cloudflare Workers AI 免费 10000 neurons/天（UTC 0 点重置）；token: dash.cloudflare.com -> Workers AI -> API 令牌（需 Workers AI 读权限）；base_url 里的 ACCOUNT_ID 换成自己的账户 ID；国内可直连"
     },
@@ -208,8 +199,12 @@
     },
     "xh": {
       "base_url": "https://spark-api-open.xf-yun.com",
+      "api_path": "/x2",
+      "models": [
+        "x1"
+      ],
       "api_key": "",
-      "note": "讯飞星火：Spark Lite 永久免费（QPS=2）；key: console.xfyun.cn -> 服务接口认证 APIPassword"
+      "note": "讯飞星火 Spark X：鉴权用「APIKey:APISecret」整串（控制台 HTTP 服务接口认证信息），端点 /x2/chat/completions，模型名写 x1；X1.5 同 key 可用 /v2"
     },
     "moonshot": {
       "base_url": "https://api.moonshot.cn",
@@ -229,6 +224,11 @@
     "github": {
       "base_url": "https://models.github.ai/inference",
       "api_path": "/",
+      "models": [
+        "openai/gpt-4.1-mini",
+        "openai/gpt-4.1",
+        "openai/gpt-4o-mini"
+      ],
       "proxy": "auto",
       "api_key": "",
       "note": "GitHub Models：GPT-4.1 等免费（10 RPM/50 RPD，低档 15 RPM/150 RPD）；key: github.com/settings/tokens（需 models:read）；必须走代理"

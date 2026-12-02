@@ -1,7 +1,7 @@
 # -*- coding: utf-8 -*-
 """forward-hub 汇总服务：把网关 + 旁路反代服务（trae/loomy）+ 云端免费通道
 （国内 sili/ali/ms/scnet/zhipu/qianfan/volc/hunyuan/xh/moonshot/minimax/deepseek，
-海外 cerebras/gemini/cf/github/nvidia/or，key 读自网关 config.json forward 段）
+海外 cf/github/nvidia/or，key 读自网关 config.json forward 段）
 的状态、面板、模型列表汇总到一个页面。怎么简单怎么来：FastAPI + httpx，无数据库。
 
 端点：
@@ -19,6 +19,7 @@ from __future__ import annotations
 import asyncio
 import json
 import os
+import re
 import shutil
 import socket
 import subprocess
@@ -127,8 +128,54 @@ def _fw_key(fw: dict, svc: dict = None) -> str:
     return ((svc or {}).get("api_key") or "").strip()
 
 
+_chat_probe_cache = {}
+
+
+def _chat_probe(prefix: str, model: str) -> dict:
+    """真发一条最小对话请求，判断「今天到底能不能用」。
+    只走网关统一入口，因此鉴权、路径、代理全都按用户真实调用链路走。
+    结果缓存 5 分钟：页面刷新不会反复打上游。"""
+    now = time.time()
+    hit = _chat_probe_cache.get(prefix)
+    if hit and now < hit[0]:
+        return hit[1]
+    gw = CFG["gateway"]
+    headers = {"Authorization": "Bearer " + gw["api_key"], "Content-Type": "application/json"}
+    res = {"ok": False, "error": ""}
+    try:
+        r = httpx.post(gw["base"] + "/v1/chat/completions", headers=headers,
+                       json={"model": model, "messages": [{"role": "user", "content": "hi"}],
+                             "max_tokens": 8, "stream": False}, timeout=15)
+        if r.status_code == 200:
+            try:
+                r.json()
+                res = {"ok": True, "error": ""}
+            except Exception:
+                res = {"ok": False, "error": "上游返回非 JSON（疑似 DNS 劫持/网关拦截）：" + r.text[:40]}
+        else:
+            msg = ""
+            try:
+                d = r.json()
+                e = d.get("error")
+                msg = (e.get("message") if isinstance(e, dict) else str(e)) or ""
+            except Exception:
+                msg = r.text[:80]
+            msg = re.sub(r"(sk-|nvapi-|cfat_|ms-|ghp_|bce-v3/)[A-Za-z0-9_\-*/.]{4,}", r"\1***", msg)
+            low = msg.lower()
+            if any(k in low for k in ("balance", "quota", "余额", "积分不足", "欠费")):
+                res = {"ok": False, "error": "额度/余额不足：" + msg[:50]}
+            elif "not activated" in low or "not open" in low:
+                res = {"ok": False, "error": "模型未开通：" + msg[:50]}
+            else:
+                res = {"ok": False, "error": "HTTP %d %s" % (r.status_code, msg[:60])}
+    except Exception as e:
+        res = {"ok": False, "error": type(e).__name__}
+    _chat_probe_cache[prefix] = (now + 300.0, res)
+    return res
+
+
 def _probe_external(client: httpx.Client, svc: dict) -> dict:
-    """云端免费通道：key/proxy 读自网关 config.json；未填 key 不出网直接报待配置。"""
+    """云端通道：key 读网关 config.json；有 key 就真发一条对话，直接看今天能不能用。"""
     out = {"id": svc["id"], "title": svc["title"], "external": True,
            "prefix": svc.get("prefix", ""), "console": svc.get("console", ""),
            "ok": False, "models_n": 0, "no_key": False, "error": ""}
@@ -140,29 +187,12 @@ def _probe_external(client: httpx.Client, svc: dict) -> dict:
     if "ACCOUNT_ID" in (svc.get("base") or ""):
         out["error"] = "base_url 里的 ACCOUNT_ID 尚未替换"
         return out
-    headers = {"Authorization": "Bearer " + key}
-    proxy = _fw_proxy(fw)
-    try:
-        if proxy:
-            with httpx.Client(proxy=proxy, timeout=6) as pclient:
-                r = pclient.get(svc["base"] + svc["probe"], headers=headers)
-        else:
-            r = client.get(svc["base"] + svc["probe"], headers=headers, timeout=6)
-        if r.status_code == 200:
-            out["ok"] = True
-            try:
-                out["models_n"] = len(r.json().get("data", []))
-            except Exception:
-                pass
-        elif r.status_code in (401, 403):
-            out["error"] = "key 无效或被拒 (HTTP %d)" % r.status_code
-        elif r.status_code == 404 and svc.get("no_models_list"):
-            out["ok"] = True  # 少数不提供 /v1/models 的服务：能带 key 到达即算可用
-            out["error"] = ""
-        else:
-            out["error"] = "HTTP %d" % r.status_code
-    except Exception as e:
-        out["error"] = type(e).__name__
+    model = PROBE_MODEL.get(svc.get("id")) or svc.get("probe_model") or ""
+    if not model:
+        out["error"] = "没有可用的探活模型"
+        return out
+    res = _chat_probe(svc["id"], model)
+    out["ok"], out["error"] = res["ok"], res["error"]
     return out
 
 
@@ -290,20 +320,18 @@ PROBE_MODEL = {
     "ali": "ali:qwen-flash-2025-07-28",
     "ms": "ms:deepseek-ai/DeepSeek-V4.1-Flash-1017",
     "ncc": "ncc:cyber-model-1",
-    "or": "or:nvidia/nemotron-3-ultra-550b-a55b:free",
+    "or": "or:nvidia/nemotron-3.5-lightning:free",
     "nvidia": "nvidia:nvidia/nemotron-3.5-bolt-e4b",
-    "cerebras": "cerebras:llama3.3-70b",
-    "gemini": "gemini:gemini-2.5-flash",
     "cf": "cf:@cf/meta/llama-3.3-70b-instruct-fp8-fast",
-    "scnet": "scnet:DeepSeek-R1-Distill-Qwen-7B",
-    "zhipu": "zhipu:glm-4-flash",
-    "qianfan": "qianfan:ernie-speed-8k",
-    "volc": "volc:doubao-lite-32k",
+    "scnet": "scnet:SCNet-Max",
+    "zhipu": "zhipu:glm-5.3-flash",
+    "qianfan": "qianfan:qwen3.5-35b-a3b",
+    "volc": "volc:deepseek-v4-1-flash-261017",
     "hunyuan": "hunyuan:hunyuan-lite",
-    "xh": "xh:lite",
-    "moonshot": "moonshot:moonshot-v1-8k",
-    "minimax": "minimax:MiniMax-M2.5",
-    "deepseek": "deepseek:deepseek-chat",
+    "xh": "xh:x1",
+    "moonshot": "moonshot:kimi-k3",
+    "minimax": "minimax:MiniMax-M3.1-Flash",
+    "deepseek": "deepseek:deepseek-flash",
     "github": "github:openai/gpt-4.1-mini",
 }
 
@@ -1045,7 +1073,7 @@ _PROXY_DROP = {
 # 网关由 all2api 看门狗托管时会自动拉起，否则本接口自己 spawn 兜底。
 
 KEY_ORDER = ["ms", "ncc", "zhipu", "qianfan", "volc", "hunyuan", "xh",
-             "cerebras", "gemini", "cf", "github", "nvidia", "or",
+             "cf", "github", "nvidia", "or",
              "sili", "ali", "scnet", "moonshot", "minimax", "deepseek"]
 GW_DIR = os.path.dirname(GW_CONFIG)
 GW_EXE = os.path.join(GW_DIR, "Aggregated 2API Gateway.exe")

@@ -2,14 +2,14 @@
 
 # 🛰️ Aggregated 2API Gateway
 
-**一个文件夹 = 完整的多模型 API 网关。双击启动，一个入口，23 个模型前缀。**
+**一个文件夹 = 完整的多模型 API 网关。双击启动，一个入口，21 个模型前缀。**
 
 [![Platform](https://img.shields.io/badge/platform-Windows%2010%2B-blue)](#开箱即用)
 [![License](https://img.shields.io/badge/license-MIT-green)](LICENSE)
 [![Python](https://img.shields.io/badge/python-3.9%2B-informational)](https://www.python.org/)
 [![Go](https://img.shields.io/badge/go-1.22%2B-informational)](wb2api-gateway)
 
-*OpenAI 兼容 · 账号池调度 · 本地反代 · 19 家云端免费通道聚合 · 每日签到台 · 模型实测验证 · 单终端看门狗*
+*OpenAI 兼容 · 账号池调度 · 本地反代 · 17 家云端通道聚合 · 每日签到台 · 模型实测验证 · 单终端看门狗*
 
 </div>
 
@@ -27,7 +27,7 @@ Authorization: Bearer <网关 api_key>
 { "model": "cn:glm-5.3-flash", "messages": [...] }
 ```
 
-`model` 一律 `前缀:模型名`，23 个前缀对应 23 条通道，网关统一调度、统一鉴权、统一计费口径：
+`model` 一律 `前缀:模型名`，21 个前缀对应 21 条通道，网关统一调度、统一鉴权、统一计费口径：
 
 | 前缀 | 通道 | 类型 |
 |---|---|---|
@@ -36,8 +36,7 @@ Authorization: Bearer <网关 api_key>
 | `loomy:` | 讯飞 Loomy 反代（Python） | 本地旁路 |
 | `sili:` `ali:` `ms:` `ncc:` `scnet:` | 硅基流动 / 阿里百炼 / 魔搭 / NCC 云社区 / 超算互联网 | 云端免费 key（国内直连） |
 | `zhipu:` `qianfan:` `volc:` `hunyuan:` `xh:` | 智谱 / 百度千帆 / 火山方舟 / 腾讯混元 / 讯飞星火 | 云端免费 key（国内直连） |
-| `moonshot:` `minimax:` `deepseek:` | Kimi / MiniMax / DeepSeek 官方 | 云端免费 key（一次性额度，默认收起） |
-| `cerebras:` `gemini:` `cf:` | Cerebras / Google AI Studio / Cloudflare Workers AI | 云端免费 key（cf 可直连） |
+| `moonshot:` `minimax:` `deepseek:` `xh:` | Kimi / MiniMax / DeepSeek 官方 / 讯飞 Spark X | 云端免费 key（一次性额度，默认收起） |
 | `github:` `nvidia:` `or:` | GitHub Models / NVIDIA NIM / OpenRouter | 云端免费 key（**自动代理**） |
 
 配套一个**汇总台**（`http://127.0.0.1:7871/`），9 个页签：
@@ -48,7 +47,7 @@ Authorization: Bearer <网关 api_key>
 - **免费额度**：**每日签到台**（WorkBuddy 账号池 + 魔搭 + NCC 三张卡）+ 三档额度清单
 - **统一调用**：三种协议的 URL + API Key 一键复制 + 全部前缀速查
 - **模型汇总**：只列出「真发过 1 token 请求且能出字」的模型；底部单独列出「没出现在上面的通道」及下一步
-- **Key 配置**：19 家云端通道 key 网页直填，原子写 + 自动 `.bak`，一键重启网关生效
+- **Key 配置**：17 家云端通道 key 网页直填，原子写 + 自动 `.bak`，**保存后自动重启网关**
 - **管理面板**：网关 / TRAE 原版面板 iframe 内嵌，自动带 key，不用再输密码
 - **运行日志**：按 `[gw]/[trae]/[loomy]/[hub]` 前缀过滤的合并日志
 
@@ -80,7 +79,7 @@ setup.bat
 Loomy 与汇总台是纯 Python 源码直接跑。
 
 > 环境要求：Windows 10/11、[Python 3.9+](https://www.python.org/downloads/)（勾选 Add to PATH）。
-> 海外五条通道（`cerebras:` `gemini:` `github:` `nvidia:` `or:`）用 `"proxy": "auto"`：启动时自动探测本机 Clash 端口（7897/7890/7891/10808/1080/20171），
+> 海外三条通道（`github:` `nvidia:` `or:`）用 `"proxy": "auto"`：启动时自动探测本机 Clash 端口（7897/7890/7891/10808/1080/20171），
 > 探到就走、探不到就直连，**只影响这几条前缀**，不写系统代理、不影响其它通道与其它软件。
 
 ---
@@ -175,7 +174,7 @@ Aggregated-2API-Gateway/
 ## 文档
 
 - [使用说明.md](使用说明.md) —— 完整上手手册（前缀表 / 面板 / 签到台 / 日常操作 / 排障速查）
-- [免费平台接入指南.md](免费平台接入指南.md) —— 19 家云端通道的注册地址、key 位置、额度与模型名
+- [免费平台接入指南.md](免费平台接入指南.md) —— 17 家云端通道的注册地址、key 位置、额度与模型名
 - [wb2api-gateway/README.md](wb2api-gateway/README.md) —— 网关本体细节（账号池机制、配置项）
 
 ## FAQ
@@ -193,7 +192,7 @@ trae 池里没账号：汇总页 → trae 面板 →「添加账号（TRAE 登�
 </details>
 
 <details>
-<summary><b>nvidia:/or:/cerebras:/gemini:/github: 全部 502？</b></summary>
+<summary><b>nvidia:/or:/github: 全部 502？</b></summary>
 
 这几家用 `proxy: auto`：本机没探到 Clash（7897/7890/7891/10808/1080/20171 都不通）会直连，
 直连被墙就是 502。要么开 Clash，要么把 `proxy` 写成固定地址如 `http://127.0.0.1:7897`。

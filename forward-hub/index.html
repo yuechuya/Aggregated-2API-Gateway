@@ -278,7 +278,7 @@ td .m-id:hover { background:var(--accbg); color:var(--acc); }
     </tr></thead><tbody id="u-models"><tr><td colspan="9">加载中...</td></tr></tbody></table>
     <h3 class="sec">按通道</h3>
     <table><thead><tr><th style="width:120px">通道</th><th style="width:90px">请求</th><th style="width:90px">错误</th><th style="width:130px">total tokens</th><th style="width:100px">积分</th><th style="width:110px">均延迟</th><th style="width:100px">均 TPS</th></tr></thead><tbody id="u-realms"></tbody></table>
-    <div class="note" style="margin-top:10px">口径：<b>所有走统一入口（7863）的通道都会记账</b>——网关原生（cn:/global:）按账号记，其余通道（trae:/loomy:/sili:/ali:/ms:/scnet:/zhipu:/qianfan:/volc:/hunyuan:/xh:/moonshot:/minimax:/deepseek:/cerebras:/gemini:/cf:/github:/nvidia:/or:）按「调用过的模型」记；失败请求也计入（错误列可见）。token 统计来自上游响应的 usage 字段，个别旁路服务不回 usage 时只记请求与延迟。「今天」按本机时区计算；数据 60 秒缓存，点「刷新」立即重拉。</div>
+    <div class="note" style="margin-top:10px">口径：<b>所有走统一入口（7863）的通道都会记账</b>——网关原生（cn:/global:）按账号记，其余通道（trae:/loomy:/sili:/ali:/ms:/scnet:/zhipu:/qianfan:/volc:/hunyuan:/xh:/moonshot:/minimax:/deepseek:/cf:/github:/nvidia:/or:）按「调用过的模型」记；失败请求也计入（错误列可见）。token 统计来自上游响应的 usage 字段，个别旁路服务不回 usage 时只记请求与延迟。「今天」按本机时区计算；数据 60 秒缓存，点「刷新」立即重拉。</div>
   </section>
 
   <section class="view" id="v-quota">
@@ -316,7 +316,7 @@ td .m-id:hover { background:var(--accbg); color:var(--acc); }
         <span class="note" style="margin:0">与面板同一把钥匙：客户端请在 Authorization: Bearer 里带上</span>
       </div>
       <div class="chips" id="prefix-chips"></div>
-      <div class="note">模型名写「前缀:模型名」即可路由，如 trae:Doubao-Seed-2.1-Turbo、sili:deepseek-ai/DeepSeek-V4、ali:qwen-plus、scnet:DeepSeek-R1-Distill-Qwen-7B、zhipu:glm-4-flash、deepseek:deepseek-chat；cn:/global: 为网关原生模型。国内的 sili/ali/ms/scnet/zhipu/qianfan/volc/hunyuan/xh/moonshot/minimax/deepseek 与 cf 直连，nvidia/or/cerebras/gemini/github 走小猫代理：注册后在「Key 配置」页粘贴保存、点一下「重启网关生效」即可（详见《免费平台接入指南.md》）。具体哪个模型能用，以「模型汇总」页列出的为准。</div>
+      <div class="note">模型名写「前缀:模型名」即可路由，如 trae:Doubao-Seed-2.1-Turbo、sili:deepseek-ai/DeepSeek-V4、ali:qwen-plus、scnet:DeepSeek-R1-Distill-Qwen-7B、zhipu:glm-4-flash、deepseek:deepseek-chat；cn:/global: 为网关原生模型。国内的 sili/ali/ms/scnet/zhipu/qianfan/volc/hunyuan/xh/moonshot/minimax/deepseek 与 cf 直连，nvidia/or/github 走小猫代理：注册后在「Key 配置」页粘贴保存、点一下「重启网关生效」即可（详见《免费平台接入指南.md》）。具体哪个模型能用，以「模型汇总」页列出的为准。</div>
     </div>
     <div class="proto">
       <div class="head">调用示例 <span>curl · stream</span></div>
@@ -447,18 +447,16 @@ const QUOTA_ROWS=[
   // ⏱ 每日回血
   {tier:'daily',n:'魔搭 ModelScope（ms:）',q:'每天 200 魔粒（绑阿里云 +50），00:00 重置',s:'要（已自动化）',d:'唯一要签到的；上方有「立即领取」，00:05 也会自动领；魔粒 24 小时内有效',u:'https://modelscope.cn/',p:'ms'},
   {tier:'daily',n:'NCC 国家网络空间安全云社区（ncc:）',q:'每天 50 积分（当日清零 · 不累计），约合千万 tokens',s:'要（每天重登）',d:'⚠ 必须每天重新登录一次 nccsec.cn（退出再登录）才会发 50 积分，不是自动到账；登录后去「个人中心 → 大模型中心」看余额；模型 cyber-model-1 / cyber-model-2，国内直连',u:'https://nccsec.cn/user-center/llm-center',p:'ncc'},
-  {tier:'daily',n:'Cerebras（cerebras:）',q:'约 100 万 tokens/天 · 30 次/分',s:'不用',d:'token 吞吐最猛；走代理；控制台确认 Free tier 已开',u:'https://cloud.cerebras.ai',p:'cerebras'},
-  {tier:'daily',n:'Google AI Studio（gemini:）',q:'Gemini Flash 每天数百次（按模型）',s:'不用',d:'太平洋时间 0 点重置；OpenAI 兼容层 /v1beta/openai；走代理',u:'https://aistudio.google.com/apikey',p:'gemini'},
   {tier:'daily',n:'Cloudflare Workers AI（cf:）',q:'10000 neurons/天',s:'不用',d:'UTC 0 点重置；base_url 要填 ACCOUNT_ID；国内可直连',u:'https://dash.cloudflare.com/profile/api-tokens',p:'cf'},
   {tier:'daily',n:'OpenRouter（or:）',q:'50 次/天 · 20 次/分（充 $10 后 1000 次/天）',s:'不用',d:'只认带 :free 后缀的模型；UTC 0 点重置；走代理',u:'https://openrouter.ai/settings/keys',p:'or'},
   {tier:'daily',n:'NVIDIA NIM（nvidia:）',q:'40 次/分，无每日上限',s:'不用',d:'速率制，长期可用；部分模型要先去 build.nvidia.com 点一次开通；走代理',u:'https://build.nvidia.com/',p:'nvidia'},
   {tier:'daily',n:'GitHub Models（github:）',q:'低档 150 次/天 · 15 次/分',s:'不用',d:'UTC 0 点重置；token 需 models:read 权限；走代理',u:'https://github.com/settings/tokens',p:'github'},
   {tier:'daily',n:'火山方舟（volc:）',q:'每天 200 万 tokens + 每模型 50 万',s:'不用',d:'0 点重置；需控制台手动开通模型；路径 /api/v3',u:'https://console.volcengine.com/ark',p:'volc'},
   // ♾ 永久免费
-  {tier:'always',n:'智谱 GLM（zhipu:）',q:'GLM-4-Flash / 4.7-Flash 永久免费',s:'不用',d:'不扣额度、不限日；另有新用户 2000 万；路径 /api/paas/v4',u:'https://open.bigmodel.cn/usercenter/apikeys',p:'zhipu'},
+  {tier:'always',n:'智谱 GLM（zhipu:）',q:'GLM-5.3-Flash 等 Flash 档免费（实测可用）',s:'不用',d:'Flash 档不扣额度、不限日；付费档（glm-4.5/5-turbo）余额 0 会 429；路径 /api/paas/v4',u:'https://open.bigmodel.cn/usercenter/apikeys',p:'zhipu'},
   {tier:'always',n:'百度千帆（qianfan:）',q:'ERNIE-Speed / Lite 长期免费',s:'不用',d:'QPS 50，长期不扣费；路径 /v2',u:'https://console.bce.baidu.com/qianfan/ais/console/apiKey',p:'qianfan'},
   {tier:'always',n:'腾讯混元（hunyuan:）',q:'hunyuan-lite 永久免费',s:'不用',d:'另有每模型 100 万/年；微信生态',u:'https://console.cloud.tencent.com/hunyuan/api-key',p:'hunyuan'},
-  {tier:'always',n:'讯飞星火（xh:）',q:'Spark Lite 永久免费',s:'不用',d:'QPS 2，中文强',u:'https://console.xfyun.cn/services/bmx1',p:'xh'},
+  {tier:'once',n:'讯飞星火 Spark X（xh:）',q:'X2 / X1.5 · 新用户赠送额度（以控制台为准）',s:'不用',d:'鉴权串是「APIKey:APISecret」整串；端点 /x2/chat/completions，模型名 x1；中文强、速度快',u:'https://console.xfyun.cn/services/bmx1',p:'xh'},
   // ⏳ 一次性（用完即止）
   {tier:'once',n:'超算互联网（scnet:）',q:'新用户 1000 万 tokens · 30 天有效',s:'不用',d:'国家队，DeepSeek/Qwen/GLM 都有；到期不刷新',u:'https://www.scnet.cn/ui/llm/',p:'scnet'},
   {tier:'once',n:'阿里百炼（ali:）',q:'每模型 100 万 tokens · 90 天有效',s:'不用',d:'新用户额度，不是每日刷新',u:'https://bailian.console.aliyun.com/?apiKey=1#/api-key',p:'ali'},
@@ -702,8 +700,8 @@ function renderUModels(){
   }).join(''):'<tr><td colspan="9" style="color:var(--sub)">该窗口没有用量记录</td></tr>';
 }
 function renderURealms(){
-  const name={cn:'cn: 网关 CN 域', global:'global: 网关 Global 域', trae:'trae: TRAE 反代', loomy:'loomy: 讯飞反代', sili:'sili: 硅基流动', ali:'ali: 阿里百炼', ms:'ms: 魔搭', ncc:'ncc: NCC 云社区', scnet:'scnet: 超算互联网', zhipu:'zhipu: 智谱 GLM', qianfan:'qianfan: 百度千帆', volc:'volc: 火山方舟', hunyuan:'hunyuan: 腾讯混元', xh:'xh: 讯飞星火', moonshot:'moonshot: Kimi', minimax:'minimax: MiniMax', deepseek:'deepseek: DeepSeek', cerebras:'cerebras: Cerebras', gemini:'gemini: Google AI Studio', cf:'cf: Cloudflare Workers AI', github:'github: GitHub Models', nvidia:'nvidia: NVIDIA NIM', or:'or: OpenRouter'};
-  const order=['cn','global','trae','loomy','sili','ali','ms','ncc','scnet','zhipu','qianfan','volc','hunyuan','xh','moonshot','minimax','deepseek','cerebras','gemini','cf','github','nvidia','or'];
+  const name={cn:'cn: 网关 CN 域', global:'global: 网关 Global 域', trae:'trae: TRAE 反代', loomy:'loomy: 讯飞反代', sili:'sili: 硅基流动', ali:'ali: 阿里百炼', ms:'ms: 魔搭', ncc:'ncc: NCC 云社区', scnet:'scnet: 超算互联网', zhipu:'zhipu: 智谱 GLM', qianfan:'qianfan: 百度千帆', volc:'volc: 火山方舟', hunyuan:'hunyuan: 腾讯混元', xh:'xh: 讯飞星火', moonshot:'moonshot: Kimi', minimax:'minimax: MiniMax', deepseek:'deepseek: DeepSeek', cf:'cf: Cloudflare Workers AI', github:'github: GitHub Models', nvidia:'nvidia: NVIDIA NIM', or:'or: OpenRouter'};
+  const order=['cn','global','trae','loomy','sili','ali','ms','ncc','scnet','zhipu','qianfan','volc','hunyuan','xh','moonshot','minimax','deepseek','cf','github','nvidia','or'];
   const rows=(USAGE.by_realm||[]).slice().sort((a,b)=>{
     const ia=order.indexOf(a.key), ib=order.indexOf(b.key);
     return (ia<0?99:ia)-(ib<0?99:ib);
@@ -831,9 +829,7 @@ function renderGroupHints(boxes){
     '<code>mistralai/mistral-large-4-1t-a52b</code>、<code>stepfun-ai/step-5-preview</code>、'+
     '<code>nvidia/nemotron-3-nano-omni-30b-a3b-reasoning</code><br>'+
     '  其余报 <code>404 Function not found</code> 的，要去 build.nvidia.com 打开该模型页点一次「Get API Key／开通」，开通后即可用 —— 点卡片进站点逐个开<br>'+
-    '· <b>Cerebras</b>：控制台确认 Free tier 已开启；先用 <code>llama3.3-70b</code> 验证，部分新模型仅付费可用<br>'+
-    '· <b>Google AI Studio</b>：兼容层是 <code>/v1beta/openai</code>（配置里 api_path 已写好，别删）；<code>gemini-2.5-flash</code> 免费额度最大<br>'+
-    '· <b>Cloudflare Workers AI</b>：base_url 里把 <code>ACCOUNT_ID</code> 换成账户 ID，token 勾 Workers AI 读权限；国内可直连<br>'+
+    '· <b>Cloudflare Workers AI</b>：账户 ID 已按 token 自动解析并写进 base_url；token 需勾 Workers AI 读权限，国内可直连<br>'+
     '· <b>GitHub Models</b>：GitHub token 需要 <code>models:read</code> 权限，走代理；免费档 10 RPM / 50 RPD'+
     '· <b>OpenRouter</b>：只有带 <code>:free</code> 后缀的模型免费，50 次/天。本机实测能出字的是 '+
     '<code>nvidia/nemotron-3-ultra-550b-a55b:free</code>、<code>nvidia/nemotron-3-nano-omni-30b-a3b-reasoning:free</code>、'+
@@ -842,7 +838,8 @@ function renderGroupHints(boxes){
   boxes.cn.appendChild(tip(
     '<div class="t">国内通道不用代理</div>'+
     '<div class="m" style="line-height:1.75">'+
-    '· 长期能用的国内通道（魔搭 / NCC / 火山 / 智谱 / 千帆 / 混元 / 星火）全部直连，走代理反而更容易被风控<br>'+
+    '· 长期能用的国内通道（魔搭 / NCC / 火山 / 智谱 / 千帆 / 混元）全部直连，走代理反而更容易被风控；讯飞 Spark X 是赠送额度，用完为止<br>'+
+    '· 超算互联网 / 硅基流动 / 百炼 / Kimi / MiniMax / DeepSeek 属于一次性额度：<b>配了 key 才显示</b>，没配的在「🎁 免费额度」页收起，想配再展开<br>'+
     '· 魔搭每天 200 魔粒（绑阿里云 +50），00:00 重置；魔粒用完会报 insufficient balance，去「🎁 免费额度」页看余额<br>'+
     '· <b>NCC</b>：每天要<b>退出再重新登录一次</b> nccsec.cn 才发当天 50 积分（不登录当天就是 0，会报 <code>insufficient_quota</code>）；积分当日清零，不累计<br>'+
     '· 各家的路径不一样（智谱 /api/paas/v4、千帆 /v2、火山 /api/v3、超算 /api/llm/v1），config 里已写好 api_path，别删'+
@@ -1060,9 +1057,11 @@ async function saveKey(prefix){
                                    body:JSON.stringify({prefix,api_key:v})})).json();
     if(r.ok){
       inp.value='';
-      document.getElementById('keys-hint').textContent='已写入 config.json — 点「重启网关生效」让新 key 立即可用';
-      toast('已保存：'+prefix);
-      await loadKeys(); await loadKeysStats();
+      document.getElementById('keys-hint').textContent='已写入 config.json — 正在自动重启网关…';
+      toast('已保存：'+prefix+'，自动重启中');
+      await loadKeys();
+      await restartGateway();
+      await loadKeysStats();
     } else toast('保存失败：'+(r.error||'未知'));
   }catch(e){ toast('保存失败：网络错误'); }
 }
@@ -1162,7 +1161,7 @@ function renderAccess(){
     `<div><span class="tagchip ${x.c}">${x.t}</span><div class="note" style="margin:0 0 6px">${x.d}</div>
      <div class="urlrow"><code id="pu${i}">${base}${x.p}</code><button class="copybtn" onclick="copyText(document.getElementById('pu${i}').textContent)">复制</button></div></div>`).join('');
   document.getElementById('key-mask').textContent=maskKey(key);
-  const prefixes=['cn:','global:','trae:','loomy:','sili:','ali:','ms:','ncc:','scnet:','zhipu:','qianfan:','volc:','hunyuan:','xh:','moonshot:','minimax:','deepseek:','cerebras:','gemini:','cf:','github:','nvidia:','or:'];
+  const prefixes=['cn:','global:','trae:','loomy:','sili:','ali:','ms:','ncc:','scnet:','zhipu:','qianfan:','volc:','hunyuan:','xh:','moonshot:','minimax:','deepseek:','cf:','github:','nvidia:','or:'];
   document.getElementById('prefix-chips').innerHTML=prefixes.map(p=>`<span class="chip">${p}</span>`).join('');
   document.getElementById('call-snippet').textContent=
 `curl ${base}/v1/chat/completions \\
@@ -1179,7 +1178,7 @@ function copyKey(){ copyText(HUB.gateway.api_key||''); }
    验证不自动跑：只有点「重新验证全部模型」按钮才会发请求，不点就只显示上次落盘的结果。 */
 let MV=null, MV_TIMER=null;
 const PREFIX_TITLE={cn:'wb2api CN 域', global:'wb2api Global 域'};
-const PREFIX_ORDER=['cn','global','trae','loomy','sili','ali','ms','ncc','scnet','zhipu','qianfan','volc','hunyuan','xh','moonshot','minimax','deepseek','cerebras','gemini','cf','github','nvidia','or'];
+const PREFIX_ORDER=['cn','global','trae','loomy','sili','ali','ms','ncc','scnet','zhipu','qianfan','volc','hunyuan','xh','moonshot','minimax','deepseek','cf','github','nvidia','or'];
 function esc(s){ return String(s==null?'':s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c])); }
 
 function prefixTitle(p){

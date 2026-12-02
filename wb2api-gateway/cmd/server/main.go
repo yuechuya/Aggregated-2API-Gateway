@@ -354,7 +354,7 @@ func main() {
 			for name, tgt := range cfg.Forward {
 				ft := &server.ForwardTarget{Prefix: name, BaseURL: tgt.BaseURL, APIKey: tgt.APIKey,
 					APIKeyFile: tgt.APIKeyFile, APIKeyJSONPath: tgt.APIKeyJSONPath, PathPrefix: tgt.PathPrefix,
-					APIPath: tgt.APIPath, UserAgent: tgt.UserAgent}
+					APIPath: tgt.APIPath, Models: tgt.Models, UserAgent: tgt.UserAgent}
 				// 按前缀专属代理：只代理该目标的出站请求，不影响其他前缀/系统环境。
 				// proxy=auto：启动期探测本机 Clash/mihomo 的混合端口（7897 优先），
 				// 哪个活着用哪个；都没开则直连（NVIDIA/OpenRouter 直连不通时返回明确错误）。

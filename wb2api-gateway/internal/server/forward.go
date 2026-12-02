@@ -48,6 +48,10 @@ type ForwardTarget struct {
 	// APIPath OpenAI 兼容段的路径（默认 "/v1"）。用于非标兼容端点：
 	// Google AI Studio 是 "/v1beta/openai"，Cloudflare Workers AI 用 "/v1"（base 到 /ai）。
 	APIPath string
+	// Models 静态模型名（不带前缀）。给没有 /v1/models 的上游兜底：
+	// 讯飞 Spark X 只有 /x2/chat/completions、GitHub Models 的目录不是 JSON，
+	// 拉不到目录时用这份清单让 /v1/models 里能看到可调的模型。
+	Models []string
 	// UserAgent 出站 User-Agent；空 = 交给 Go 默认（Go-http-client/1.1）。
 	// 有些上游（OpenCode Zen 走 Cloudflare）会对非客户端 UA 直接回 403 1010，
 	// 这时把这里写成官方客户端的 UA 即可稳定通过。
@@ -415,6 +419,28 @@ func (h *Handler) forwardModelIDs(ctx context.Context, prefix string) []string {
 	if t == nil || t.BaseURL == "" {
 		return nil
 	}
+	// 静态清单先行：上游没有 OpenAI 风格 /v1/models（讯飞 Spark X、GitHub Models 等）
+	// 时，靠 config.forward.<prefix>.models 让模型名可见。
+	static := make([]string, 0, len(t.Models))
+	for _, m := range t.Models {
+		if m = strings.TrimSpace(m); m != "" {
+			static = append(static, prefix+":"+m)
+		}
+	}
+	merge := func(ids []string) []string {
+		if len(static) == 0 {
+			return ids
+		}
+		seen := make(map[string]bool, len(ids)+len(static))
+		out := make([]string, 0, len(ids)+len(static))
+		for _, id := range append(append([]string{}, static...), ids...) {
+			if !seen[id] {
+				seen[id] = true
+				out = append(out, id)
+			}
+		}
+		return out
+	}
 	fwdCache.mu.Lock()
 	if fwdCache.until == nil {
 		fwdCache.until, fwdCache.ids, fwdCache.err = map[string]time.Time{}, map[string][]string{}, map[string]bool{}
@@ -423,9 +449,9 @@ func (h *Handler) forwardModelIDs(ctx context.Context, prefix string) []string {
 		ids, hadErr := fwdCache.ids[prefix], fwdCache.err[prefix]
 		fwdCache.mu.Unlock()
 		if hadErr {
-			return nil
+			return merge(nil)
 		}
-		return ids
+		return merge(ids)
 	}
 	fwdCache.mu.Unlock()
 
@@ -439,9 +465,9 @@ func (h *Handler) forwardModelIDs(ctx context.Context, prefix string) []string {
 	}
 	fwdCache.mu.Unlock()
 	if err != nil {
-		return nil
+		return merge(nil)
 	}
-	return ids
+	return merge(ids)
 }
 
 func (h *Handler) fetchForwardModels(ctx context.Context, prefix string, t *ForwardTarget) ([]string, error) {

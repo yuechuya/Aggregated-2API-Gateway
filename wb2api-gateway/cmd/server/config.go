@@ -245,6 +245,9 @@ type Config struct {
 		// APIPath OpenAI 兼容段路径，默认 "/v1"。非标端点用：Gemini 填
 		// "/v1beta/openai"，Cloudflare Workers AI 保持默认（base_url 到 /ai）。
 		APIPath string `json:"api_path"`
+		// Models 静态模型清单（不含前缀）：上游没有 OpenAI 风格 /v1/models 时用它兜底，
+		// 让 /v1/models 里能列出真正可调的模型名。有目录的上游不需要填。
+		Models []string `json:"models"`
 		// UserAgent 出站 User-Agent；空 = Go 默认。Cloudflare 前置的上游
 		// （如 OpenCode Zen）对默认 UA 会回 403 1010，填官方客户端 UA 即可。
 		UserAgent string `json:"user_agent"`
