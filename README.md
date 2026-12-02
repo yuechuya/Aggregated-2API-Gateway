@@ -27,7 +27,7 @@ Authorization: Bearer <网关 api_key>
 { "model": "cn:glm-5.3-flash", "messages": [...] }
 ```
 
-`model` 一律 `前缀:模型名`，21 个前缀对应 21 条通道，网关统一调度、统一鉴权、统一计费口径：
+`model` 一律 `前缀:模型名`，17 个前缀对应 17 条通道，网关统一调度、统一鉴权、统一计费口径：
 
 | 前缀 | 通道 | 类型 |
 |---|---|---|
@@ -35,9 +35,9 @@ Authorization: Bearer <网关 api_key>
 | `trae:` | TRAE SOLO 反代（Go） | 本地旁路 |
 | `loomy:` | 讯飞 Loomy 反代（Python） | 本地旁路 |
 | `sili:` `ali:` `ms:` `ncc:` `scnet:` | 硅基流动 / 阿里百炼 / 魔搭 / NCC 云社区 / 超算互联网 | 云端免费 key（国内直连） |
-| `zhipu:` `qianfan:` `volc:` `hunyuan:` `xh:` | 智谱 / 百度千帆 / 火山方舟 / 腾讯混元 / 讯飞星火 | 云端免费 key（国内直连） |
-| `moonshot:` `minimax:` `deepseek:` `xh:` | Kimi / MiniMax / DeepSeek 官方 / 讯飞 Spark X | 云端免费 key（一次性额度，默认收起） |
-| `github:` `nvidia:` `or:` | GitHub Models / NVIDIA NIM / OpenRouter | 云端免费 key（**自动代理**） |
+| `zhipu:` `volc:` `xh:` | 智谱 / 火山方舟 / 讯飞星火 | 云端免费 key（国内直连） |
+| `moonshot:` `deepseek:` `cf:` | Kimi / DeepSeek 官方 / Cloudflare Workers AI | 云端免费 key（一次性额度，默认收起） |
+| `nvidia:` `or:` | NVIDIA NIM / OpenRouter | 云端免费 key（**自动代理**） |
 
 配套一个**汇总台**（`http://127.0.0.1:7871/`），9 个页签：
 
@@ -47,7 +47,7 @@ Authorization: Bearer <网关 api_key>
 - **免费额度**：**每日签到台**（WorkBuddy 账号池 + 魔搭 + NCC 三张卡）+ 三档额度清单
 - **统一调用**：三种协议的 URL + API Key 一键复制 + 全部前缀速查
 - **模型汇总**：只列出「真发过 1 token 请求且能出字」的模型；底部单独列出「没出现在上面的通道」及下一步
-- **Key 配置**：17 家云端通道 key 网页直填，原子写 + 自动 `.bak`，**保存后自动重启网关**
+- **Key 配置**：13 家云端通道 key 网页直填，原子写 + 自动 `.bak`，**保存后自动重启网关**
 - **管理面板**：网关 / TRAE 原版面板 iframe 内嵌，自动带 key，不用再输密码
 - **运行日志**：按 `[gw]/[trae]/[loomy]/[hub]` 前缀过滤的合并日志
 
@@ -79,7 +79,7 @@ setup.bat
 Loomy 与汇总台是纯 Python 源码直接跑。
 
 > 环境要求：Windows 10/11、[Python 3.9+](https://www.python.org/downloads/)（勾选 Add to PATH）。
-> 海外三条通道（`github:` `nvidia:` `or:`）用 `"proxy": "auto"`：启动时自动探测本机 Clash 端口（7897/7890/7891/10808/1080/20171），
+> 海外两条通道（`nvidia:` `or:`）用 `"proxy": "auto"`：启动时自动探测本机 Clash 端口（7897/7890/7891/10808/1080/20171），
 > 探到就走、探不到就直连，**只影响这几条前缀**，不写系统代理、不影响其它通道与其它软件。
 
 ---
@@ -126,7 +126,7 @@ Loomy 与汇总台是纯 Python 源码直接跑。
 - **统一调度**：所有前缀共用一个入口一把 key；`/v1/chat/completions`、`/v1/messages`、`/v1/responses` 三协议
 - **账号池工程**：多账号轮询、冷却/断路器/降级、自动签到与余额刷新、积分到期优先路由
 - **key 网页直填**：云端通道 key 在汇总页粘贴保存（原子写 + 自动 .bak），一键重启网关生效
-- **非标路径适配**：`api_path` 支持 Gemini `/v1beta/openai`、智谱 `/api/paas/v4`、千帆 `/v2`、火山 `/api/v3`、GitHub `/`
+- **非标路径适配**：`api_path` 支持智谱 `/api/paas/v4`、火山 `/api/v3`、超算 `/api/llm/v1`、讯飞 `/x2`
 - **日志轮转**：合并日志 2MB 自动归档 `.old`，不撑爆磁盘
 
 ## 统一调用示例
@@ -192,7 +192,7 @@ trae 池里没账号：汇总页 → trae 面板 →「添加账号（TRAE 登�
 </details>
 
 <details>
-<summary><b>nvidia:/or:/github: 全部 502？</b></summary>
+<summary><b>nvidia:/or: 全部 502？</b></summary>
 
 这几家用 `proxy: auto`：本机没探到 Clash（7897/7890/7891/10808/1080/20171 都不通）会直连，
 直连被墙就是 502。要么开 Clash，要么把 `proxy` 写成固定地址如 `http://127.0.0.1:7897`。

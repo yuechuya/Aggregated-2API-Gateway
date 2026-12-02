@@ -180,22 +180,11 @@
       "api_key": "",
       "note": "智谱 GLM：GLM-4-Flash / 4.7-Flash 永久免费；key: open.bigmodel.cn -> API Keys；路径 /api/paas/v4"
     },
-    "qianfan": {
-      "base_url": "https://qianfan.baidubce.com",
-      "api_path": "/v2",
-      "api_key": "",
-      "note": "百度千帆：ERNIE-Speed / Lite 长期免费；key: console.bce.baidu.com/qianfan -> API Key；路径 /v2"
-    },
     "volc": {
       "base_url": "https://ark.cn-beijing.volces.com",
       "api_path": "/api/v3",
       "api_key": "",
       "note": "火山方舟：每模型 50 万 + 每日 200 万（需在控制台开通模型）；key: console.volcengine.com/ark；路径 /api/v3"
-    },
-    "hunyuan": {
-      "base_url": "https://api.hunyuan.cloud.tencent.com",
-      "api_key": "",
-      "note": "腾讯混元：hunyuan-lite 永久免费 + 每模型 100 万/年；key: console.cloud.tencent.com/hunyuan"
     },
     "xh": {
       "base_url": "https://spark-api-open.xf-yun.com",
@@ -211,27 +200,10 @@
       "api_key": "",
       "note": "月之暗面 Kimi：新用户 ¥15 代金券；key: platform.moonshot.cn"
     },
-    "minimax": {
-      "base_url": "https://api.minimaxi.com",
-      "api_key": "",
-      "note": "MiniMax：新用户 ¥15 代金券；key: platform.minimaxi.com"
-    },
     "deepseek": {
       "base_url": "https://api.deepseek.com",
       "api_key": "",
       "note": "DeepSeek 官方：新用户赠送额度（30 天）；key: platform.deepseek.com"
-    },
-    "github": {
-      "base_url": "https://models.github.ai/inference",
-      "api_path": "/",
-      "models": [
-        "openai/gpt-4.1-mini",
-        "openai/gpt-4.1",
-        "openai/gpt-4o-mini"
-      ],
-      "proxy": "auto",
-      "api_key": "",
-      "note": "GitHub Models：GPT-4.1 等免费（10 RPM/50 RPD，低档 15 RPM/150 RPD）；key: github.com/settings/tokens（需 models:read）；必须走代理"
     },
     "ncc": {
       "base_url": "https://ai.nccsec.cn",

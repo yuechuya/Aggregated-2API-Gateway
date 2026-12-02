@@ -2,7 +2,7 @@
   "listen": 7871,
   "gateway": {
     "base": "http://127.0.0.1:7863",
-    "api_key": ""
+    "api_key": "test_key"
   },
   "services": [
     {
@@ -162,21 +162,6 @@
       "tier": "always"
     },
     {
-      "id": "qianfan",
-      "title": "百度千帆",
-      "prefix": "qianfan",
-      "group": "cn",
-      "base": "https://qianfan.baidubce.com",
-      "probe": "/v2/models",
-      "console": "https://console.bce.baidu.com/qianfan/ais/console/apiKey",
-      "quota": "ERNIE-Speed / Lite 长期免费，QPS 50",
-      "probe_model": "qianfan:ernie-speed-8k",
-      "no_models_list": true,
-      "api_key": "",
-      "external": true,
-      "tier": "always"
-    },
-    {
       "id": "volc",
       "title": "火山方舟",
       "prefix": "volc",
@@ -190,20 +175,6 @@
       "api_key": "",
       "external": true,
       "tier": "daily"
-    },
-    {
-      "id": "hunyuan",
-      "title": "腾讯混元",
-      "prefix": "hunyuan",
-      "group": "cn",
-      "base": "https://api.hunyuan.cloud.tencent.com",
-      "probe": "/v1/models",
-      "console": "https://console.cloud.tencent.com/hunyuan/api-key",
-      "quota": "hunyuan-lite 永久免费",
-      "probe_model": "hunyuan:hunyuan-lite",
-      "api_key": "",
-      "external": true,
-      "tier": "always"
     },
     {
       "id": "xh",
@@ -235,20 +206,6 @@
       "tier": "once"
     },
     {
-      "id": "minimax",
-      "title": "MiniMax",
-      "prefix": "minimax",
-      "group": "cn",
-      "base": "https://api.minimaxi.com",
-      "probe": "/v1/models",
-      "console": "https://platform.minimaxi.com/user-center/basic-information/interface-key",
-      "quota": "一次性 ¥15 代金券，用完即止",
-      "probe_model": "minimax:MiniMax-M2.5",
-      "api_key": "",
-      "external": true,
-      "tier": "once"
-    },
-    {
       "id": "deepseek",
       "title": "DeepSeek 官方",
       "prefix": "deepseek",
@@ -261,20 +218,6 @@
       "api_key": "",
       "external": true,
       "tier": "once"
-    },
-    {
-      "id": "github",
-      "title": "GitHub Models",
-      "prefix": "github",
-      "group": "intl",
-      "base": "https://models.github.ai/inference",
-      "probe": "/models",
-      "console": "https://github.com/settings/tokens",
-      "quota": "低档 15 次/分 · 150 次/天，UTC 0 点重置",
-      "probe_model": "github:openai/gpt-4.1-mini",
-      "api_key": "",
-      "external": true,
-      "tier": "daily"
     }
   ]
 }

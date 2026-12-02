@@ -1,7 +1,7 @@
 # -*- coding: utf-8 -*-
 """forward-hub 汇总服务：把网关 + 旁路反代服务（trae/loomy）+ 云端免费通道
-（国内 sili/ali/ms/scnet/zhipu/qianfan/volc/hunyuan/xh/moonshot/minimax/deepseek，
-海外 cf/github/nvidia/or，key 读自网关 config.json forward 段）
+（国内 sili/ali/ms/scnet/zhipu/volc/xh/moonshot/deepseek，
+海外 cf/nvidia/or，key 读自网关 config.json forward 段）
 的状态、面板、模型列表汇总到一个页面。怎么简单怎么来：FastAPI + httpx，无数据库。
 
 端点：
@@ -325,14 +325,10 @@ PROBE_MODEL = {
     "cf": "cf:@cf/meta/llama-3.3-70b-instruct-fp8-fast",
     "scnet": "scnet:SCNet-Max",
     "zhipu": "zhipu:glm-5.3-flash",
-    "qianfan": "qianfan:qwen3.5-35b-a3b",
     "volc": "volc:deepseek-v4-1-flash-261017",
-    "hunyuan": "hunyuan:hunyuan-lite",
     "xh": "xh:x1",
     "moonshot": "moonshot:kimi-k3",
-    "minimax": "minimax:MiniMax-M3.1-Flash",
     "deepseek": "deepseek:deepseek-flash",
-    "github": "github:openai/gpt-4.1-mini",
 }
 
 # 上游报错 → 一句人话 + 该怎么办（前端直接展示，省得用户对着英文乱猜）
@@ -1072,9 +1068,9 @@ _PROXY_DROP = {
 # 网关的热应用清单不含 forward（装配期语义），所以保存后需重启网关进程一次；
 # 网关由 all2api 看门狗托管时会自动拉起，否则本接口自己 spawn 兜底。
 
-KEY_ORDER = ["ms", "ncc", "zhipu", "qianfan", "volc", "hunyuan", "xh",
-             "cf", "github", "nvidia", "or",
-             "sili", "ali", "scnet", "moonshot", "minimax", "deepseek"]
+KEY_ORDER = ["ms", "ncc", "zhipu", "volc", "xh",
+             "cf", "nvidia", "or",
+             "sili", "ali", "scnet", "moonshot", "deepseek"]
 GW_DIR = os.path.dirname(GW_CONFIG)
 GW_EXE = os.path.join(GW_DIR, "Aggregated 2API Gateway.exe")
 
