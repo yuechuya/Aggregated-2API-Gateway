@@ -278,7 +278,7 @@ td .m-id:hover { background:var(--accbg); color:var(--acc); }
     </tr></thead><tbody id="u-models"><tr><td colspan="9">加载中...</td></tr></tbody></table>
     <h3 class="sec">按通道</h3>
     <table><thead><tr><th style="width:120px">通道</th><th style="width:90px">请求</th><th style="width:90px">错误</th><th style="width:130px">total tokens</th><th style="width:100px">积分</th><th style="width:110px">均延迟</th><th style="width:100px">均 TPS</th></tr></thead><tbody id="u-realms"></tbody></table>
-    <div class="note" style="margin-top:10px">口径：<b>所有走统一入口（7863）的通道都会记账</b>——网关原生（cn:/global:）按账号记，其余通道（trae:/loomy:/sili:/ali:/ms:/scnet:/zhipu:/volc:/xh:/moonshot:/deepseek:/cf:/nvidia:/or:）按「调用过的模型」记；失败请求也计入（错误列可见）。token 统计来自上游响应的 usage 字段，个别旁路服务不回 usage 时只记请求与延迟。「今天」按本机时区计算；数据 60 秒缓存，点「刷新」立即重拉。</div>
+    <div class="note" style="margin-top:10px">口径：<b>所有走统一入口（7863）的通道都会记账</b>——网关原生（cn:/global:）按账号记，其余通道（trae:/loomy:/sili:/ms:/ncc:/scnet:/zhipu:/cf:/nvidia:）按「调用过的模型」记；失败请求也计入（错误列可见）。token 统计来自上游响应的 usage 字段，个别旁路服务不回 usage 时只记请求与延迟。「今天」按本机时区计算；数据 60 秒缓存，点「刷新」立即重拉。</div>
   </section>
 
   <section class="view" id="v-quota">
@@ -316,7 +316,7 @@ td .m-id:hover { background:var(--accbg); color:var(--acc); }
         <span class="note" style="margin:0">与面板同一把钥匙：客户端请在 Authorization: Bearer 里带上</span>
       </div>
       <div class="chips" id="prefix-chips"></div>
-      <div class="note">模型名写「前缀:模型名」即可路由，如 trae:Doubao-Seed-2.1-Turbo、sili:deepseek-ai/DeepSeek-V4、ali:qwen-plus、scnet:SCNet-Max、zhipu:glm-5.3-flash、deepseek:deepseek-flash；cn:/global: 为网关原生模型。国内的 sili/ali/ms/scnet/zhipu/volc/xh/moonshot/deepseek 与 cf 直连，nvidia/or 走小猫代理：注册后在「Key 配置」页粘贴保存、点一下「重启网关生效」即可（详见《免费平台接入指南.md》）。具体哪个模型能用，以「模型汇总」页列出的为准。</div>
+      <div class="note">模型名写「前缀:模型名」即可路由，如 trae:Doubao-Seed-2.1-Turbo、sili:deepseek-ai/DeepSeek-V4、scnet:SCNet-Max、zhipu:glm-4-flash、cf:@cf/meta/llama-3.3-70b-instruct-fp8-fast；cn:/global: 为网关原生模型。国内的 sili/ms/ncc/scnet/zhipu 与 cf 直连，nvidia 走小猫代理：注册后在「Key 配置」页粘贴保存、点一下「重启网关生效」即可（详见《免费平台接入指南.md》）。具体哪个模型能用，以「模型汇总」页列出的为准。</div>
     </div>
     <div class="proto">
       <div class="head">调用示例 <span>curl · stream</span></div>
