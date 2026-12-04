@@ -448,18 +448,12 @@ const QUOTA_ROWS=[
   {tier:'daily',n:'魔搭 ModelScope（ms:）',q:'每天 200 魔粒（绑阿里云 +50），00:00 重置',s:'要（已自动化）',d:'唯一要签到的；上方有「立即领取」，00:05 也会自动领；魔粒 24 小时内有效',u:'https://modelscope.cn/',p:'ms'},
   {tier:'daily',n:'NCC 国家网络空间安全云社区（ncc:）',q:'每天 50 积分（当日清零 · 不累计），约合千万 tokens',s:'要（每天重登）',d:'⚠ 必须每天重新登录一次 nccsec.cn（退出再登录）才会发 50 积分，不是自动到账；登录后去「个人中心 → 大模型中心」看余额；模型 cyber-model-1 / cyber-model-2，国内直连',u:'https://nccsec.cn/user-center/llm-center',p:'ncc'},
   {tier:'daily',n:'Cloudflare Workers AI（cf:）',q:'10000 neurons/天',s:'不用',d:'UTC 0 点重置；base_url 要填 ACCOUNT_ID；国内可直连',u:'https://dash.cloudflare.com/profile/api-tokens',p:'cf'},
-  {tier:'daily',n:'OpenRouter（or:）',q:'50 次/天 · 20 次/分（充 $10 后 1000 次/天）',s:'不用',d:'只认带 :free 后缀的模型；UTC 0 点重置；走代理',u:'https://openrouter.ai/settings/keys',p:'or'},
   {tier:'daily',n:'NVIDIA NIM（nvidia:）',q:'40 次/分，无每日上限',s:'不用',d:'速率制，长期可用；部分模型要先去 build.nvidia.com 点一次开通；走代理',u:'https://build.nvidia.com/',p:'nvidia'},
-  {tier:'daily',n:'火山方舟（volc:）',q:'每天 200 万 tokens + 每模型 50 万',s:'不用',d:'0 点重置；需控制台手动开通模型；路径 /api/v3',u:'https://console.volcengine.com/ark',p:'volc'},
   // ♾ 永久免费
-  {tier:'always',n:'智谱 GLM（zhipu:）',q:'GLM-5.3-Flash 等 Flash 档免费（实测可用）',s:'不用',d:'Flash 档不扣额度、不限日；付费档（glm-4.5/5-turbo）余额 0 会 429；路径 /api/paas/v4',u:'https://open.bigmodel.cn/usercenter/apikeys',p:'zhipu'},
-  {tier:'once',n:'讯飞星火 Spark X（xh:）',q:'X2 / X1.5 · 新用户赠送额度（以控制台为准）',s:'不用',d:'鉴权串是「APIKey:APISecret」整串；端点 /x2/chat/completions，模型名 x1；中文强、速度快',u:'https://console.xfyun.cn/services/bmx1',p:'xh'},
+  {tier:'always',n:'智谱 GLM（zhipu:）',q:'GLM-4-Flash / 4.7-Flash / Z1-Flash 永久免费',s:'不用',d:'免费档不限日、按并发限流（忙时 429「访问量过大」等一会恢复）；付费档（glm-5.3-flash 等）余额 0 会 429；路径 /api/paas/v4',u:'https://open.bigmodel.cn/usercenter/apikeys',p:'zhipu'},
   // ⏳ 一次性（用完即止）
   {tier:'once',n:'超算互联网（scnet:）',q:'新用户 1000 万 tokens · 30 天有效',s:'不用',d:'国家队，DeepSeek/Qwen/GLM 都有；到期不刷新',u:'https://www.scnet.cn/ui/llm/',p:'scnet'},
-  {tier:'once',n:'阿里百炼（ali:）',q:'每模型 100 万 tokens · 90 天有效',s:'不用',d:'新用户额度，不是每日刷新',u:'https://bailian.console.aliyun.com/?apiKey=1#/api-key',p:'ali'},
-  {tier:'once',n:'DeepSeek 官方（deepseek:）',q:'新用户赠送额度 · 30 天有效',s:'不用',d:'错峰半价；用完要自己充',u:'https://platform.deepseek.com/api_keys',p:'deepseek'},
   {tier:'once',n:'硅基流动（sili:）',q:'一次性 ¥14 赠送',s:'不用',d:'部分小模型永久免费，其余扣赠金，用完即止',u:'https://cloud.siliconflow.cn/account/ak',p:'sili'},
-  {tier:'once',n:'月之暗面 Kimi（moonshot:）',q:'一次性 ¥15 代金券',s:'不用',d:'长上下文；赠金用完要充值',u:'https://platform.moonshot.cn/console/api-keys',p:'moonshot'},
 ];
 let WBQ=null;
 async function loadQuota(force){
@@ -696,8 +690,8 @@ function renderUModels(){
   }).join(''):'<tr><td colspan="9" style="color:var(--sub)">该窗口没有用量记录</td></tr>';
 }
 function renderURealms(){
-  const name={cn:'cn: 网关 CN 域', global:'global: 网关 Global 域', trae:'trae: TRAE 反代', loomy:'loomy: 讯飞反代', sili:'sili: 硅基流动', ali:'ali: 阿里百炼', ms:'ms: 魔搭', ncc:'ncc: NCC 云社区', scnet:'scnet: 超算互联网', zhipu:'zhipu: 智谱 GLM', volc:'volc: 火山方舟', xh:'xh: 讯飞星火', moonshot:'moonshot: Kimi', deepseek:'deepseek: DeepSeek', cf:'cf: Cloudflare Workers AI', nvidia:'nvidia: NVIDIA NIM', or:'or: OpenRouter'};
-  const order=['cn','global','trae','loomy','sili','ali','ms','ncc','scnet','zhipu','volc','xh','moonshot','deepseek','cf','nvidia','or'];
+  const name={cn:'cn: 网关 CN 域', global:'global: 网关 Global 域', trae:'trae: TRAE 反代', loomy:'loomy: 讯飞反代', sili:'sili: 硅基流动', ms:'ms: 魔搭', ncc:'ncc: NCC 云社区', scnet:'scnet: 超算互联网', zhipu:'zhipu: 智谱 GLM', cf:'cf: Cloudflare Workers AI', nvidia:'nvidia: NVIDIA NIM'};
+  const order=['cn','global','trae','loomy','sili','ms','ncc','scnet','zhipu','cf','nvidia'];
   const rows=(USAGE.by_realm||[]).slice().sort((a,b)=>{
     const ia=order.indexOf(a.key), ib=order.indexOf(b.key);
     return (ia<0?99:ia)-(ib<0?99:ib);
@@ -749,13 +743,25 @@ function renderStatus(){
   const onceHidden=Math.max(0,(tierCnt.once||0)-onceCfg);
   const tierSub='可持续 '+sustain+' 家（⏱'+(tierCnt.daily||0)+' ♾'+(tierCnt.always||0)+'）'
     +'· ⏳一次性 已配 '+onceCfg+' / 收起 '+onceHidden;
+  /* 分组自己的额度统计：国内/国外各算各的，别拿全局数糊在同一行 */
+  const groupSub=(gid)=>{
+    const t={daily:0,always:0,once:0}; let cfg=0;
+    for(const c of HUB.services){
+      if(!c.external||!c.tier||c.group!==gid) continue;
+      t[c.tier]=(t[c.tier]||0)+1;
+      if(c.tier==='once'){ const st=byId[c.id]; if(st&&!st.no_key) cfg++; }
+    }
+    const sus=(t.daily||0)+(t.always||0);
+    return '可持续 '+sus+' 家（⏱'+(t.daily||0)+' ♾'+(t.always||0)+'）'
+      +'· ⏳一次性 已配 '+cfg+' / 收起 '+Math.max(0,(t.once||0)-cfg);
+  };
   /* 服务按用途分组：网关核心 / 本地反代 / 国内云端 / 国外云端。
      分组只影响首页陈列，前缀和调用方式完全不变。 */
   const GROUPS=[
     {id:'core',title:'网关核心',sub:'统一入口 · 所有前缀都从这里出去'},
     {id:'local',title:'本地反代（本机账号池）',sub:'走本机已登录账号，不消耗云端额度'},
-    {id:'cn',title:'国内云端（直连 · 不走代理）',sub:tierSub+' · 直连延迟低、不吃代理流量'},
-    {id:'intl',title:'国外云端（大多走代理）',sub:tierSub+' · 自动探测 Clash 端口，探不到直连多半超时'}
+    {id:'cn',title:'国内云端（直连 · 不走代理）',sub:groupSub('cn')+' · 直连延迟低、不吃代理流量'},
+    {id:'intl',title:'国外云端（大多走代理）',sub:groupSub('intl')+' · 自动探测 Clash 端口，探不到直连多半超时'}
   ];
   const host=document.getElementById('status-groups'); host.innerHTML='';
   const boxes={};
@@ -826,18 +832,15 @@ function renderGroupHints(boxes){
     '<code>nvidia/nemotron-3-nano-omni-30b-a3b-reasoning</code><br>'+
     '  其余报 <code>404 Function not found</code> 的，要去 build.nvidia.com 打开该模型页点一次「Get API Key／开通」，开通后即可用 —— 点卡片进站点逐个开<br>'+
     '· <b>Cloudflare Workers AI</b>：账户 ID 已按 token 自动解析并写进 base_url；token 需勾 Workers AI 读权限，国内可直连<br>'+
-        '· <b>OpenRouter</b>：只有带 <code>:free</code> 后缀的模型免费，50 次/天。本机实测能出字的是 '+
-    '<code>nvidia/nemotron-3-ultra-550b-a55b:free</code>、<code>nvidia/nemotron-3-nano-omni-30b-a3b-reasoning:free</code>、'+
-    '<code>nvidia/nemotron-3.5-lightning:free</code>、<code>nvidia/nemotron-3.5-super-vl:free</code>'+
     '</div>'));
   boxes.cn.appendChild(tip(
     '<div class="t">国内通道不用代理</div>'+
     '<div class="m" style="line-height:1.75">'+
-    '· 长期能用的国内通道（魔搭 / NCC / 火山 / 智谱）全部直连，走代理反而更容易被风控；讯飞 Spark X 是赠送额度，用完为止<br>'+
-    '· 超算互联网 / 硅基流动 / 百炼 / Kimi / DeepSeek 属于一次性额度：<b>配了 key 才显示</b>，没配的在「🎁 免费额度」页收起，想配再展开<br>'+
+    '· 长期能用的国内通道（魔搭 / NCC / 智谱）全部直连，走代理反而更容易被风控<br>'+
+    '· 超算互联网 / 硅基流动 属于一次性额度：用完即止、不刷新；超算还有<b>并发 1</b>限制，同时发第二个请求会 429，等几十秒再试<br>'+
     '· 魔搭每天 200 魔粒（绑阿里云 +50），00:00 重置；魔粒用完会报 insufficient balance，去「🎁 免费额度」页看余额<br>'+
     '· <b>NCC</b>：每天要<b>退出再重新登录一次</b> nccsec.cn 才发当天 50 积分（不登录当天就是 0，会报 <code>insufficient_quota</code>）；积分当日清零，不累计<br>'+
-    '· 各家的路径不一样（智谱 /api/paas/v4、火山 /api/v3、超算 /api/llm/v1），config 里已写好 api_path，别删'+
+    '· 非标路径靠 api_path（智谱 /api/paas/v4、超算 /api/llm/v1），config 里已写好，别删'+
     '</div>'));
 }
 /* 云端免费通道卡片：未填 key 灰点提示，点击打开控制台页。
@@ -1156,7 +1159,7 @@ function renderAccess(){
     `<div><span class="tagchip ${x.c}">${x.t}</span><div class="note" style="margin:0 0 6px">${x.d}</div>
      <div class="urlrow"><code id="pu${i}">${base}${x.p}</code><button class="copybtn" onclick="copyText(document.getElementById('pu${i}').textContent)">复制</button></div></div>`).join('');
   document.getElementById('key-mask').textContent=maskKey(key);
-  const prefixes=['cn:','global:','trae:','loomy:','sili:','ali:','ms:','ncc:','scnet:','zhipu:','volc:','xh:','moonshot:','deepseek:','cf:','nvidia:','or:'];
+  const prefixes=['cn:','global:','trae:','loomy:','sili:','ms:','ncc:','scnet:','zhipu:','cf:','nvidia:'];
   document.getElementById('prefix-chips').innerHTML=prefixes.map(p=>`<span class="chip">${p}</span>`).join('');
   document.getElementById('call-snippet').textContent=
 `curl ${base}/v1/chat/completions \\
@@ -1173,7 +1176,7 @@ function copyKey(){ copyText(HUB.gateway.api_key||''); }
    验证不自动跑：只有点「重新验证全部模型」按钮才会发请求，不点就只显示上次落盘的结果。 */
 let MV=null, MV_TIMER=null;
 const PREFIX_TITLE={cn:'wb2api CN 域', global:'wb2api Global 域'};
-const PREFIX_ORDER=['cn','global','trae','loomy','sili','ali','ms','ncc','scnet','zhipu','volc','xh','moonshot','deepseek','cf','nvidia','or'];
+const PREFIX_ORDER=['cn','global','trae','loomy','sili','ms','ncc','scnet','zhipu','cf','nvidia'];
 function esc(s){ return String(s==null?'':s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c])); }
 
 function prefixTitle(p){

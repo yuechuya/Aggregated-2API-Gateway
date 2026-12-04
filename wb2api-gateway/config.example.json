@@ -139,10 +139,6 @@
       "base_url": "https://api.siliconflow.cn",
       "api_key": ""
     },
-    "ali": {
-      "base_url": "https://dashscope.aliyuncs.com/compatible-mode",
-      "api_key": ""
-    },
     "ms": {
       "base_url": "https://api-inference.modelscope.cn",
       "api_key": ""
@@ -152,13 +148,6 @@
       "proxy": "auto",
       "api_key": "",
       "note": "NVIDIA NIM 免费额度  key: build.nvidia.com 获取 API Key"
-    },
-    "or": {
-      "base_url": "https://openrouter.ai/api",
-      "proxy": "auto",
-      "user_agent": "",
-      "api_key": "",
-      "note": "OpenRouter 免费档  key: openrouter.ai/settings/keys  只能调 :free 后缀模型，50次/天"
     },
     "cf": {
       "base_url": "https://api.cloudflare.com/client/v4/accounts/ACCOUNT_ID/ai",
@@ -178,32 +167,12 @@
       "base_url": "https://open.bigmodel.cn",
       "api_path": "/api/paas/v4",
       "api_key": "",
-      "note": "智谱 GLM：GLM-4-Flash / 4.7-Flash 永久免费；key: open.bigmodel.cn -> API Keys；路径 /api/paas/v4"
-    },
-    "volc": {
-      "base_url": "https://ark.cn-beijing.volces.com",
-      "api_path": "/api/v3",
-      "api_key": "",
-      "note": "火山方舟：每模型 50 万 + 每日 200 万（需在控制台开通模型）；key: console.volcengine.com/ark；路径 /api/v3"
-    },
-    "xh": {
-      "base_url": "https://spark-api-open.xf-yun.com",
-      "api_path": "/x2",
+      "note": "智谱 GLM：GLM-4-Flash / 4.7-Flash 永久免费；key: open.bigmodel.cn -> API Keys；路径 /api/paas/v4",
       "models": [
-        "x1"
-      ],
-      "api_key": "",
-      "note": "讯飞星火 Spark X：鉴权用「APIKey:APISecret」整串（控制台 HTTP 服务接口认证信息），端点 /x2/chat/completions，模型名写 x1；X1.5 同 key 可用 /v2"
-    },
-    "moonshot": {
-      "base_url": "https://api.moonshot.cn",
-      "api_key": "",
-      "note": "月之暗面 Kimi：新用户 ¥15 代金券；key: platform.moonshot.cn"
-    },
-    "deepseek": {
-      "base_url": "https://api.deepseek.com",
-      "api_key": "",
-      "note": "DeepSeek 官方：新用户赠送额度（30 天）；key: platform.deepseek.com"
+        "glm-4-flash",
+        "glm-4.7-flash",
+        "glm-z1-flash"
+      ]
     },
     "ncc": {
       "base_url": "https://ai.nccsec.cn",

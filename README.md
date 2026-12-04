@@ -27,17 +27,16 @@ Authorization: Bearer <网关 api_key>
 { "model": "cn:glm-5.3-flash", "messages": [...] }
 ```
 
-`model` 一律 `前缀:模型名`，17 个前缀对应 17 条通道，网关统一调度、统一鉴权、统一计费口径：
+`model` 一律 `前缀:模型名`，11 个前缀对应 11 条通道，网关统一调度、统一鉴权、统一计费口径：
 
 | 前缀 | 通道 | 类型 |
 |---|---|---|
 | `cn:` `global:` | wb2api 账号池（多账号轮询 / 冷却 / 断路器 / 自动签到） | 网关原生 |
 | `trae:` | TRAE SOLO 反代（Go） | 本地旁路 |
 | `loomy:` | 讯飞 Loomy 反代（Python） | 本地旁路 |
-| `sili:` `ali:` `ms:` `ncc:` `scnet:` | 硅基流动 / 阿里百炼 / 魔搭 / NCC 云社区 / 超算互联网 | 云端免费 key（国内直连） |
-| `zhipu:` `volc:` `xh:` | 智谱 / 火山方舟 / 讯飞星火 | 云端免费 key（国内直连） |
-| `moonshot:` `deepseek:` `cf:` | Kimi / DeepSeek 官方 / Cloudflare Workers AI | 云端免费 key（一次性额度，默认收起） |
-| `nvidia:` `or:` | NVIDIA NIM / OpenRouter | 云端免费 key（**自动代理**） |
+| `sili:` `ms:` `ncc:` `scnet:` | 硅基流动 / 魔搭 / NCC 云社区 / 超算互联网 | 云端免费 key（国内直连） |
+| `zhipu:` `cf:` | 智谱 GLM（Flash 免费档）/ Cloudflare Workers AI | 云端免费 key（国内直连） |
+| `nvidia:` | NVIDIA NIM | 云端免费 key（**自动代理**） |
 
 配套一个**汇总台**（`http://127.0.0.1:7871/`），9 个页签：
 
@@ -47,7 +46,7 @@ Authorization: Bearer <网关 api_key>
 - **免费额度**：**每日签到台**（WorkBuddy 账号池 + 魔搭 + NCC 三张卡）+ 三档额度清单
 - **统一调用**：三种协议的 URL + API Key 一键复制 + 全部前缀速查
 - **模型汇总**：只列出「真发过 1 token 请求且能出字」的模型；底部单独列出「没出现在上面的通道」及下一步
-- **Key 配置**：13 家云端通道 key 网页直填，原子写 + 自动 `.bak`，**保存后自动重启网关**
+- **Key 配置**：7 家云端通道 key 网页直填，原子写 + 自动 `.bak`，**保存后自动重启网关**
 - **管理面板**：网关 / TRAE 原版面板 iframe 内嵌，自动带 key，不用再输密码
 - **运行日志**：按 `[gw]/[trae]/[loomy]/[hub]` 前缀过滤的合并日志
 

@@ -49,19 +49,6 @@
       "quota": "一次性 ¥14 赠送，用完即止"
     },
     {
-      "id": "ali",
-      "title": "阿里百炼",
-      "prefix": "ali",
-      "base": "https://dashscope.aliyuncs.com/compatible-mode",
-      "probe": "/v1/models",
-      "console": "https://bailian.console.aliyun.com/?apiKey=1#/api-key",
-      "api_key": "",
-      "external": true,
-      "group": "cn",
-      "tier": "once",
-      "quota": "每模型 100 万 tokens，90 天内有效，不刷新"
-    },
-    {
       "id": "ms",
       "title": "魔搭 ModelScope",
       "prefix": "ms",
@@ -106,19 +93,6 @@
       "quota": "40 次/分限速，无每日上限"
     },
     {
-      "id": "or",
-      "title": "OpenRouter",
-      "prefix": "or",
-      "base": "https://openrouter.ai/api",
-      "probe": "/v1/models",
-      "console": "https://openrouter.ai/settings/keys",
-      "api_key": "",
-      "external": true,
-      "group": "intl",
-      "tier": "daily",
-      "quota": "每天 50 次，UTC 0 点重置；只认 :free 模型"
-    },
-    {
       "id": "cf",
       "title": "Cloudflare Workers AI",
       "prefix": "cf",
@@ -154,70 +128,12 @@
       "base": "https://open.bigmodel.cn",
       "probe": "/api/paas/v4/models",
       "console": "https://open.bigmodel.cn/usercenter/apikeys",
-      "quota": "GLM-5.3-Flash 等 Flash 档免费 · 付费档余额 0 会 429",
+      "quota": "GLM-4-Flash / 4.7-Flash / Z1-Flash 永久免费（并发限流）· 付费档需余额",
       "probe_model": "zhipu:glm-4-flash",
       "no_models_list": true,
       "api_key": "",
       "external": true,
       "tier": "always"
-    },
-    {
-      "id": "volc",
-      "title": "火山方舟",
-      "prefix": "volc",
-      "group": "cn",
-      "base": "https://ark.cn-beijing.volces.com",
-      "probe": "/api/v3/models",
-      "console": "https://console.volcengine.com/ark/region:ark+cn-beijing/apiKey",
-      "quota": "每模型 50 万 + 每天 200 万，0 点重置",
-      "probe_model": "volc:doubao-lite-32k",
-      "no_models_list": true,
-      "api_key": "",
-      "external": true,
-      "tier": "daily"
-    },
-    {
-      "id": "xh",
-      "title": "讯飞星火",
-      "prefix": "xh",
-      "group": "cn",
-      "base": "https://spark-api-open.xf-yun.com",
-      "probe": "/x2/models",
-      "console": "https://console.xfyun.cn/services/bmx1",
-      "quota": "Spark X（X2/X1.5）· 讯飞新用户赠送额度，以控制台为准",
-      "probe_model": "xh:x1",
-      "no_models_list": true,
-      "api_key": "",
-      "external": true,
-      "tier": "once"
-    },
-    {
-      "id": "moonshot",
-      "title": "月之暗面 Kimi",
-      "prefix": "moonshot",
-      "group": "cn",
-      "base": "https://api.moonshot.cn",
-      "probe": "/v1/models",
-      "console": "https://platform.moonshot.cn/console/api-keys",
-      "quota": "一次性 ¥15 代金券，用完即止",
-      "probe_model": "moonshot:moonshot-v1-8k",
-      "api_key": "",
-      "external": true,
-      "tier": "once"
-    },
-    {
-      "id": "deepseek",
-      "title": "DeepSeek 官方",
-      "prefix": "deepseek",
-      "group": "cn",
-      "base": "https://api.deepseek.com",
-      "probe": "/v1/models",
-      "console": "https://platform.deepseek.com/api_keys",
-      "quota": "新用户赠送额度，30 天内有效",
-      "probe_model": "deepseek:deepseek-chat",
-      "api_key": "",
-      "external": true,
-      "tier": "once"
     }
   ]
 }

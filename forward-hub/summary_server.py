@@ -1,7 +1,7 @@
 # -*- coding: utf-8 -*-
 """forward-hub 汇总服务：把网关 + 旁路反代服务（trae/loomy）+ 云端免费通道
-（国内 sili/ali/ms/scnet/zhipu/volc/xh/moonshot/deepseek，
-海外 cf/nvidia/or，key 读自网关 config.json forward 段）
+（国内 sili/ms/ncc/scnet/zhipu，
+海外 cf/nvidia，key 读自网关 config.json forward 段）
 的状态、面板、模型列表汇总到一个页面。怎么简单怎么来：FastAPI + httpx，无数据库。
 
 端点：
@@ -317,18 +317,12 @@ PROBE_MODEL = {
     "trae": "trae:Doubao-Seed-2.1-Turbo",
     "loomy": "loomy:imodel/spark-x2.6",
     "sili": "sili:deepseek-ai/DeepSeek-V4.1-Flash",
-    "ali": "ali:qwen-flash-2025-07-28",
     "ms": "ms:deepseek-ai/DeepSeek-V4.1-Flash-1017",
     "ncc": "ncc:cyber-model-1",
-    "or": "or:nvidia/nemotron-3.5-lightning:free",
     "nvidia": "nvidia:nvidia/nemotron-3.5-bolt-e4b",
     "cf": "cf:@cf/meta/llama-3.3-70b-instruct-fp8-fast",
     "scnet": "scnet:SCNet-Max",
-    "zhipu": "zhipu:glm-5.3-flash",
-    "volc": "volc:deepseek-v4-1-flash-261017",
-    "xh": "xh:x1",
-    "moonshot": "moonshot:kimi-k3",
-    "deepseek": "deepseek:deepseek-flash",
+    "zhipu": "zhipu:glm-4-flash",
 }
 
 # 上游报错 → 一句人话 + 该怎么办（前端直接展示，省得用户对着英文乱猜）
@@ -527,7 +521,10 @@ POOL_MARKS = ("all accounts unavailable", "no healthy account", "no_healthy_acco
               "账号冷却", "服务暂时不可用")
 # 每个通道的验证强度：本地反代账号池小、冷却阈值低（trae 3 个错就锁 10 分钟），
 # 只能一次一个 + 留间隔；云端通道可以并发高一点。
-CHANNEL_PROFILE = {"trae": (1, 0.8), "loomy": (1, 0.4), "cn": (1, 0.4), "global": (1, 2.5)}
+CHANNEL_PROFILE = {"trae": (1, 0.8), "loomy": (1, 0.4), "cn": (1, 0.4), "global": (1, 2.5),
+                   # 免费档并发 = 1 的两家：并发验证会被 429「访问量过大」/「Rate Reaches Maximum」
+                   # 打成全灭，看起来像通道挂了。串行 + 留间隔才测得准。
+                   "zhipu": (1, 1.5), "scnet": (1, 3.0)}
 DEFAULT_PROFILE = (VERIFY_CONCURRENCY, 0.0)
 # 确定性失败（没权限/模型下线/不存在）：短期内不会变，缓存 6 小时内不再重复试探，
 # 免得反复验证时把上游账号池打到断路器（一烧额度、二把自己锁 30 分钟）
@@ -1068,9 +1065,9 @@ _PROXY_DROP = {
 # 网关的热应用清单不含 forward（装配期语义），所以保存后需重启网关进程一次；
 # 网关由 all2api 看门狗托管时会自动拉起，否则本接口自己 spawn 兜底。
 
-KEY_ORDER = ["ms", "ncc", "zhipu", "volc", "xh",
-             "cf", "nvidia", "or",
-             "sili", "ali", "scnet", "moonshot", "deepseek"]
+KEY_ORDER = ["ms", "ncc", "zhipu",
+             "cf", "nvidia",
+             "sili", "scnet"]
 GW_DIR = os.path.dirname(GW_CONFIG)
 GW_EXE = os.path.join(GW_DIR, "Aggregated 2API Gateway.exe")
 
@@ -1337,7 +1334,9 @@ async def gw_v1(path: str, request: Request):
 
 @app.get("/")
 def index():
-    return FileResponse(os.path.join(HERE, "index.html"), media_type="text/html")
+    # no-store：改完前端刷新就生效，别让浏览器拿 ETag 的 304 旧页面（删通道后最容易踩）
+    return FileResponse(os.path.join(HERE, "index.html"), media_type="text/html",
+                        headers={"Cache-Control": "no-store, must-revalidate"})
 
 
 @app.get("/logo.jpg")
